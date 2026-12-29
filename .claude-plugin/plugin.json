@@ -1,0 +1,30 @@
+{
+  "name": "code-reviewer-agent",
+  "description": "Runs one independent, read-only code review of a diff or pull request. Findings are FILE:LINE with Critical, Major or Minor severity and a fix. Pulls in security, data, money or legal reviewers only when the diff touches them, using a script that reads paths and changed lines. Use it to review a branch before merge, run a PR review, decide which specialist reviews a change needs or check a fix round.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Bhawesh Tibrewal"
+  },
+  "homepage": "https://github.com/bhaweshtibrewal/code-reviewer-agent",
+  "repository": "https://github.com/bhaweshtibrewal/code-reviewer-agent",
+  "license": "Apache-2.0",
+  "keywords": [
+    "review",
+    "agent skill",
+    "xtarvrse",
+    "code review",
+    "pull requests",
+    "diff review",
+    "code quality",
+    "code reviewer",
+    "code reviewer agent",
+    "ai agent",
+    "agent skills",
+    "claude code",
+    "claude code skill",
+    "claude code plugin",
+    "agents md",
+    "ai worker",
+    "open source"
+  ]
+}
