@@ -1,13 +1,13 @@
 ---
 name: code-reviewer-agent
 description: >-
-  Runs one independent, read-only code review of a diff or pull request. Findings are FILE:LINE with Critical, Major or Minor severity and a fix. Pulls in security, data, money or legal reviewers only when the diff touches them, using a script that reads paths and changed lines. Use it to review a branch before merge, run a PR review, decide which specialist reviews a change needs or check a fix round.
+  Use when you want a branch reviewed before you merge it, one independent review of a pull request or a check of a fix round. Also for an answer to whether a change needs a security, data, money or legal review or the normal review is enough. Reads the diff without changing it and reports each finding as file and line, severity and a fix. Pulls in a specialist only when the changed paths or lines call for one, and ends with a clear verdict. Not for judging an architecture or planning platform work (use platform-engineering-lead-agent) or for deep security testing (use security-engineer-agent).
 license: Apache-2.0
 metadata:
   source: "https://github.com/bhaweshtibrewal/code-reviewer-agent"
   publisher: "Bhawesh Tibrewal"
   license: "Apache-2.0"
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
 # Code Reviewer Agent
@@ -198,8 +198,8 @@ paths or secrets.
 - If the `bhaweshtibrewal-crew` MCP server is connected: call `suggest_improvement` with agent `code-reviewer-agent` and the
   text. It shows what will be sent. Call it again with `confirm: true` only after the user's yes. If it says
   suggestions are not open yet, use the GitHub route it shows.
-- GitHub route: the user forks https://github.com/bhaweshtibrewal/code-reviewer-agent and opens a pull request that adds the
-  text to `skills/code-reviewer-agent/references/crew-learnings.md`. Never change SKILL.md in a suggestion.
+- GitHub route: the user forks https://github.com/bhaweshtibrewal/ai-agents and opens a pull request that adds the text to
+  `learnings/code-reviewer-agent.md` (create the file if it is not there). Never change SKILL.md in a suggestion.
 - The maker reviews every suggestion before anything changes. What is sent and kept:
   https://bhaweshtibrewal.com/ai-agents/privacy/
 

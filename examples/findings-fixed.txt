@@ -1,0 +1,1 @@
+src/table.ts:5 | Minor | the empty state says "No data" with no next step | say what is missing and link the create action

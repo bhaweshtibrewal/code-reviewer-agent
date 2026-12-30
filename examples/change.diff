@@ -1,0 +1,8 @@
+diff --git a/src/orders.ts b/src/orders.ts
+--- a/src/orders.ts
++++ b/src/orders.ts
+@@ -7,3 +7,4 @@
+ // orders line 7
++const total = invoice.amount;
++const allowed = permission.check(user);
+ // orders line 8

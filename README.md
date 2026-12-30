@@ -1,25 +1,96 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.png">
-  <img src="assets/banner-light.png" alt="Code Reviewer Agent: One independent read-only review per diff and one fix round. A free, open-source AI agent by Bhawesh Tibrewal." width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/header-dark.png">
+  <img src="assets/header-light.png" alt="Code Reviewer Agent: One independent read-only review per diff and one fix round. A free, open-source AI agent by Bhawesh Tibrewal." width="100%">
 </picture>
 
 # Code Reviewer Agent: AI agent skill for Claude, ChatGPT and Gemini
 
-[![license: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-3B82F6?style=flat-square)](LICENSE) [![version: 0.1.0](https://img.shields.io/badge/version-0.1.0-8B5CF6?style=flat-square)](CHANGELOG.md) [![Checks](https://img.shields.io/github/actions/workflow/status/bhaweshtibrewal/code-reviewer-agent/check.yml?style=flat-square&label=checks)](https://github.com/bhaweshtibrewal/code-reviewer-agent/actions/workflows/check.yml) [![GitHub stars](https://img.shields.io/github/stars/bhaweshtibrewal/code-reviewer-agent?style=flat-square&logo=github&color=E8B25B)](https://github.com/bhaweshtibrewal/code-reviewer-agent/stargazers) [![Last commit](https://img.shields.io/github/last-commit/bhaweshtibrewal/code-reviewer-agent?style=flat-square&color=10B981)](https://github.com/bhaweshtibrewal/code-reviewer-agent/commits/main) [![format: Agent Skills](https://img.shields.io/badge/format-Agent%20Skills-F97316?style=flat-square)](skills/code-reviewer-agent/SKILL.md)
+<h3>Get one honest review of a diff, and a specialist only when the diff needs one.</h3>
 
-**Works with**
+Works in Claude Code, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot.
 
-![Claude Code](https://img.shields.io/badge/Claude%20Code-D97757?style=flat-square&logo=claude&logoColor=white) ![ChatGPT](https://img.shields.io/badge/ChatGPT-10A37F?style=flat-square&logo=openai&logoColor=white) ![Gemini](https://img.shields.io/badge/Gemini-8E75B2?style=flat-square&logo=googlegemini&logoColor=white) ![Codex](https://img.shields.io/badge/Codex-111111?style=flat-square&logo=openai&logoColor=white) ![Cursor](https://img.shields.io/badge/Cursor-000000?style=flat-square&logo=cursor&logoColor=white) ![GitHub Copilot](https://img.shields.io/badge/GitHub%20Copilot-24292F?style=flat-square&logo=githubcopilot&logoColor=white)
+<a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-licence-dark.svg"><img src="assets/badge-licence-light.svg" alt="Licence: APACHE-2.0" height="30"></picture></a> <a href="CHANGELOG.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-version-dark.svg"><img src="assets/badge-version-light.svg" alt="Version: 0.2.0" height="30"></picture></a> <a href="https://www.npmjs.com/package/bhaweshtibrewal-crew"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-mcp-dark.svg"><img src="assets/badge-mcp-light.svg" alt="Mcp: ON NPM" height="30"></picture></a> <a href="https://bhaweshtibrewal.com/ai-agents/code-reviewer-agent/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-site-dark.svg"><img src="assets/badge-site-light.svg" alt="Website of the crew" height="30"></picture></a>
 
-[What it does](#what-it-does) · [First run](#first-run) · [Use it with](#use-it-with) · [Examples](#example-prompts) · [When to use it](#when-to-use-it) · [All crew members](https://github.com/bhaweshtibrewal/xtarvrse-skills) · [Connect with Bhawesh](#about-the-maker)
+<h3><a href="#quick-install">Install</a> &nbsp;·&nbsp; <a href="https://github.com/bhaweshtibrewal/ai-agents">All 115 AI agents</a></h3>
+
+<p><picture><source media="(max-width: 600px)" srcset="assets/demo-phone.svg"><img src="assets/demo.svg" alt="A captured run of review_tools.py: one open Critical finding blocks the merge, then the fixed review gives safe to merge." width="100%"></picture></p>
 
 </div>
 
 Runs one independent read-only review of a diff with severity-tagged FILE:LINE findings, adds specialist checks only when the change hits a risky area and allows at most one fix round.
 
 It works in any agent that loads the open Agent Skills format: Claude Code and the Claude apps, ChatGPT, Gemini, Codex, Cursor, GitHub Copilot and local agents (see [Use it with](#use-it-with)). An `AGENTS.md` copy covers other coding agents.
+
+## What it does
+
+<h3>Specialists join only when needed</h3>
+
+<img align="right" src="assets/row-1.svg" alt="Specialists join only when needed: a captured run" width="470">
+
+It reads the changed lines and names the extra reviewers, so a small change gets no extra process.
+
+<br clear="all">
+
+<h3>Findings that cannot be vague</h3>
+
+<img align="right" src="assets/row-2.svg" alt="Findings that cannot be vague: quoted from the worked example" width="470">
+
+A finding must give file and line, a severity, the problem and the fix. The check refuses a line that does not.
+
+<br clear="all">
+
+<h3>Three verdicts, no waffle</h3>
+
+<img align="right" src="assets/row-3.svg" alt="Three verdicts, no waffle: quoted from the worked example" width="470">
+
+The review ends with safe to merge, merge with the owner's yes or blocked.
+
+<br clear="all">
+
+**What it won't do:** judging an architecture or planning platform work (use the [Platform Engineering Lead Agent](https://github.com/bhaweshtibrewal/platform-engineering-lead-agent)) or deep security testing (use the [Security Engineer Agent](https://github.com/bhaweshtibrewal/security-engineer-agent)).
+
+<details>
+<summary><b>Everything it does, in full</b></summary>
+
+1. Confirms the builder already ran touched tests and the type check.
+2. Reads the diff and lists which specialist checks it triggers (security, data, money, legal, brand, browser).
+3. Briefs one independent reviewer with the code plus the threat model, not the author's view of it.
+4. Writes findings as `FILE:LINE | severity | problem | fix` and lints them against the real files.
+5. Gives a verdict and allows one fix round. Anything later ships as a follow-up.
+6. Picks the timing: ordinary work can ship first and be reviewed in the background, while security, money,
+   migrations and legal words are always reviewed before merge.
+
+It also ships a review checklist by area (authorisation, input, error paths, silent fallbacks, concurrency, tests,
+contracts, migrations, generated files), a sibling sweep rule for every bug found, a large-diff rule and a worked
+example.
+
+</details>
+
+<details>
+<summary><b>Repeat the runs on this page</b></summary>
+
+Every terminal on this page is a captured run of the files in this repo. Nothing in it was edited, long lines are only
+wrapped. To repeat them:
+
+```bash
+git clone https://github.com/bhaweshtibrewal/code-reviewer-agent
+cd code-reviewer-agent/examples
+python3 ../skills/code-reviewer-agent/scripts/review_tools.py triggers change.diff
+python3 ../skills/code-reviewer-agent/scripts/review_tools.py lint findings.txt
+python3 ../skills/code-reviewer-agent/scripts/review_tools.py lint findings-fixed.txt
+```
+
+</details>
+
+## Quick install
+
+```bash
+npx skills add bhaweshtibrewal/code-reviewer-agent
+```
+
+Every install route is under [Install](#install).
 
 ## Use it over MCP
 
@@ -36,19 +107,20 @@ claude mcp add crew -- npx -y bhaweshtibrewal-crew
 
 Setup lines for other clients are in the [MCP server README](https://github.com/bhaweshtibrewal/bhaweshtibrewal-crew#readme).
 
-## What it does
+<details>
+<summary><b>First run</b></summary>
 
-1. Confirms the builder already ran touched tests and the type check.
-2. Reads the diff and lists which specialist checks it triggers (security, data, money, legal, brand, browser).
-3. Briefs one independent reviewer with the code plus the threat model, not the author's view of it.
-4. Writes findings as `FILE:LINE | severity | problem | fix` and lints them against the real files.
-5. Gives a verdict and allows one fix round. Anything later ships as a follow-up.
-6. Picks the timing: ordinary work can ship first and be reviewed in the background, while security, money,
-   migrations and legal words are always reviewed before merge.
+## First run
 
-It also ships a review checklist by area (authorisation, input, error paths, silent fallbacks, concurrency, tests,
-contracts, migrations, generated files), a sibling sweep rule for every bug found, a large-diff rule and a worked
-example.
+On first use in a project the skill sets itself up. It reads `.crew/profile.md` (shared by every crew member) and
+`.crew/code-reviewer-agent.md`, or detects what it can from your project and asks at most 5 short questions with suggested
+defaults. It reads your test and type-check commands and base branch, then asks when ordinary work gets reviewed. Skip any question, or say "reconfigure" later. No secrets are stored, only environment
+variable names.
+
+</details>
+
+<details>
+<summary><b>When to use it and example prompts</b></summary>
 
 ## When to use it
 
@@ -60,12 +132,22 @@ The skill loads when a request looks like one of these:
 - "Check this fix round."
 - "This already shipped. Give it the background review and tell me if anything must roll back."
 
-## First run
+## Example prompts
 
-On first use in a project the skill sets itself up. It reads `.crew/profile.md` (shared by every crew member) and
-`.crew/code-reviewer-agent.md`, or detects what it can from your project and asks at most 5 short questions with suggested
-defaults. It reads your test and type-check commands and base branch, then asks when ordinary work gets reviewed. Skip any question, or say "reconfigure" later. No secrets are stored, only environment
-variable names.
+```text
+Give this branch one independent review against main and tell me if it is safe to merge.
+
+Which specialist reviews does change.diff need?
+
+Do a PR review of pull request 42 and run the merge check. Does it need a security review?
+
+The builder fixed your findings. Check the fix round only.
+```
+
+</details>
+
+<details>
+<summary><b>Use it with Claude, ChatGPT, Gemini, Codex, Cursor, GitHub Copilot and local agents</b></summary>
 
 ## Use it with
 
@@ -73,7 +155,7 @@ Code Reviewer Agent is one folder in the open Agent Skills format (`skills/code-
 
 | Where | How to add it | Docs |
 |---|---|---|
-| Claude Code | Run `/plugin marketplace add bhaweshtibrewal/xtarvrse-skills` then `/plugin install code-reviewer-agent@xtarvrse-skills` or copy `skills/code-reviewer-agent/` into `~/.claude/skills/` | [Skills](https://code.claude.com/docs/en/skills) |
+| Claude Code | Run `/plugin marketplace add bhaweshtibrewal/ai-agents` then `/plugin install code-reviewer-agent@bhaweshtibrewal` or copy `skills/code-reviewer-agent/` into `~/.claude/skills/` | [Skills](https://code.claude.com/docs/en/skills) |
 | Claude apps (web, desktop, mobile) | Zip `skills/code-reviewer-agent/` and upload it as a skill, with code execution on | [Using skills](https://support.claude.com/en/articles/12512180-using-skills-in-claude) |
 | Claude API | Upload the folder with the Skills API (`/v1/skills`) | [Agent Skills](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview) |
 | ChatGPT (Business, Enterprise, Healthcare and Edu) | Skills, then Add, then Upload from your computer | [Skills in ChatGPT](https://help.openai.com/en/articles/20001066-skills-in-chatgpt) |
@@ -96,11 +178,16 @@ mkdir -p ~/.agents/skills && cp -R code-reviewer-agent/skills/code-reviewer-agen
 
 Helper scripts run only where the agent can run code. The Gemini app and the Claude API give them no internet access.
 
+</details>
+
+<details>
+<summary><b>FAQ</b></summary>
+
 ## FAQ
 
 ### Is Code Reviewer Agent a Claude skill?
 
-Yes. Code Reviewer Agent is a Claude skill in the open Agent Skills format: Claude Code, the Claude apps and the Claude API all load `SKILL.md` folders. It also installs as a Claude Code plugin from the Xtarvrse marketplace.
+Yes. Code Reviewer Agent is a Claude skill in the open Agent Skills format: Claude Code, the Claude apps and the Claude API all load `SKILL.md` folders. It also installs as a Claude Code plugin from the crew marketplace.
 
 ### Does Code Reviewer Agent work with ChatGPT and Gemini?
 
@@ -114,13 +201,18 @@ Yes. Each of them loads Agent Skills folders, per its own docs. Copy `skills/cod
 
 Yes, through a local agent that loads skills, such as OpenCode or goose. Copy the folder into `~/.agents/skills/`, then start the agent on a local model, for example with `ollama launch opencode`.
 
+</details>
+
+<details>
+<summary><b>Every install route</b></summary>
+
 ## Install
 
-### 1. From the Xtarvrse marketplace (all skills)
+### 1. From the crew marketplace (all agents)
 
 ```text
-/plugin marketplace add bhaweshtibrewal/xtarvrse-skills
-/plugin install code-reviewer-agent@xtarvrse-skills
+/plugin marketplace add bhaweshtibrewal/ai-agents
+/plugin install code-reviewer-agent@bhaweshtibrewal
 ```
 
 ### 2. From this repo alone
@@ -152,17 +244,10 @@ tool is under [Use it with](#use-it-with). An agent that does not load skills ca
 
 Installer commands change between versions. If one fails, check it against your tool's docs.
 
-## Example prompts
+</details>
 
-```text
-Give this branch one independent review against main and tell me if it is safe to merge.
-
-Which specialist reviews does change.diff need?
-
-Do a PR review of pull request 42 and run the merge check. Does it need a security review?
-
-The builder fixed your findings. Check the fix round only.
-```
+<details>
+<summary><b>Repo layout and checks</b></summary>
 
 ## Repo layout
 
@@ -192,6 +277,8 @@ pip install skills-ref && agentskills validate skills/code-reviewer-agent   # th
 In CI the word list comes from the `CHECK_BANNED_WORDS` repo secret (the words themselves, one per line) and the
 allow list from the `CHECK_ALLOW_PATTERNS` repo secret (one pattern per line).
 
+</details>
+
 ## About the maker
 
 Built by **Bhawesh Tibrewal**, an AI entrepreneur helping the world adapt to AI. His ventures:
@@ -210,4 +297,4 @@ Apache License 2.0. See `LICENSE` and `NOTICE`.
 
 Code Reviewer Agent, Copyright 2026 Bhawesh Tibrewal.
 
-> **See all 115 AI agents in Bhawesh Tibrewal's AI Crew:** [the crew hub](https://github.com/bhaweshtibrewal/xtarvrse-skills) · [the website with every agent](https://bhaweshtibrewal.com/ai-agents/)
+> **See all 115 AI agents in Bhawesh Tibrewal's AI Crew:** [the crew hub](https://github.com/bhaweshtibrewal/ai-agents) · [the website with every agent](https://bhaweshtibrewal.com/ai-agents/)
