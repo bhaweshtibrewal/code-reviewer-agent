@@ -126,3 +126,109 @@ def test_content_word_needs_a_word_boundary():
 def test_env_file_triggers_secrets():
     diff = "--- a/.env.example\n+++ b/.env.example\n@@ -1 +1 @@\n+API_URL=\n"
     assert "secrets" in rt.find_triggers(diff)
+
+
+# Risky diffs that used to print "one normal review is enough".
+
+def diff_of(path, *added):
+    return f"--- a/{path}\n+++ b/{path}\n@@ -1 +1,{len(added)} @@\n" + "".join(f"+{ln}\n" for ln in added)
+
+
+def triggers_output(diff):
+    d = pathlib.Path(tempfile.mkdtemp())
+    (d / "c.diff").write_text(diff, encoding="utf-8")
+    out = io.StringIO()
+    assert rt.main(["triggers", str(d / "c.diff")], out=out) == 0
+    return out.getvalue()
+
+
+RISKY = [
+    ("money", "src/a.ts", ["const p = await stripe.paymentIntents.create({ total: body.total })"]),
+    ("security", "src/a.ts", ["app.get('/admin/users', list)"]),
+    ("money", "src/a.ts", ['router.post("/api/billing/plan", save)']),
+    ("money", "src/a.ts", ["app.post(`/webhooks/orders`, handle)"]),
+    ("security", "app/urls.py", ["path('admin/users/', views.users),"]),
+    ("security", "deploy/site.conf", ["  location /admin {"]),
+    ("security", "src/a.ts", ["el.innerHTML = name"]),
+    ("security", "src/a.tsx", ["<p dangerouslySetInnerHTML={{ __html: bio }} />"]),
+    ("security", "src/a.ts", ["const r = await fetch(req.query.url)"]),
+    ("security", "src/a.ts", ["const { url } = req.query", "const r = await fetch(url)"]),
+    ("security", "src/a.ts", ["const r = await fetch(`https://${req.query.host}/feed`)"]),
+    ("security", "app/a.py", ["r = requests.get(request.args.get('u'), timeout=5)"]),
+    ("security", "src/a.ts", ["res.redirect(req.query.next)"]),
+    ("security", "src/a.ts", ["res.redirect(302, req.query.next)"]),
+    ("security", "src/a.ts", ["window.location.href = searchParams.get('next')"]),
+    ("security", "src/a.ts", ["execSync('convert ' + name)"]),
+    ("security", "app/a.py", ["subprocess.run(cmd, shell=True)"]),
+    ("security", "app/a.py", ["os.system('rm ' + name)"]),
+    ("security", "src/a.ts", ["const v = eval(input)"]),
+    ("security", "src/a.ts", ["const f = new Function(body)"]),
+    ("security", "src/a.ts", ['db.query("SELECT * FROM users WHERE id = " + id)']),
+    ("security", "src/a.ts", ["db.query(`SELECT * FROM users WHERE id = ${id}`)"]),
+    ("security", "src/a.ts", ["const q = `", "  select * from users", "  where id = ${id}", "`"]),
+    ("security", "app/a.py", ["cur.execute(f\"SELECT * FROM users WHERE id = {uid}\")"]),
+    ("security", "app/a.py", ["cur.execute(\"DELETE FROM users WHERE id = %s\" % uid)"]),
+    ("security", "app/a.py", ["data = pickle.loads(blob)"]),
+    ("security", "app/a.py", ["cfg = yaml.load(text)"]),
+    ("security", "app/a.py", ["r = client.get(u, verify=False)"]),
+    ("security", "src/a.ts", ["if (!user.isAdmin) return"]),
+    ("security", "src/a.ts", ["const t = user.accessToken"]),
+    ("secrets", "src/a.ts", ["const k = config.apiKey"]),
+    ("secrets", "src/a.ts", ["const k = process.env.STRIPE_SECRET_KEY"]),
+    ("money", "src/a.ts", ['import Stripe from "stripe"']),
+    ("money", "src/a.ts", ["razorpay.orders.create({ n })"]),
+    ("money", "src/a.ts", ["const n = plan.unitAmount"]),
+]
+
+
+def test_risky_diffs_reach_a_specialist():
+    missed = [(area, lines) for area, path, lines in RISKY if area not in rt.find_triggers(diff_of(path, *lines))]
+    assert missed == []
+
+
+ORDINARY = {
+    "regex exec": ("src/lib/slug.ts", ["const m = SLUG_RE.exec(title)", "return m ? m[1].toLowerCase() : fallback"]),
+    "fixed fetch": ("src/lib/items.ts", ["const res = await fetch(`/api/items/${params.id}`)", "return res.json()"]),
+    "bound sql": ("src/lib/items.ts", ['const r = await db.query("SELECT id FROM items WHERE id = $1", [id])',
+                                       "const s = await sql`SELECT id FROM items WHERE id = ${id}`"]),
+    "python bound sql": ("app/items.py", ['cur.execute("SELECT id FROM items WHERE id = %s", (item_id,))']),
+    "model eval": ("train/run.py", ["model.eval()", "out = model.generate(x, max_tokens=256)"]),
+    "object url": ("src/lib/save.ts", ["URL.revokeObjectURL(link)", "const o = { maxTokens: 512, nextPageToken: n }"]),
+    "subprocess list": ("tools/build.py", ['subprocess.run(["git", "status"], check=True)']),
+    "words in text": ("src/lib/text.ts", ['const msg = `Select a file from ${folder} and update the set`']),
+    "nav link": ("src/lib/menu.ts", ['{ label: "Sign in", href: "/login" },', '{ label: "Help", href: "/help" },']),
+    "asset and import": ("src/lib/pics.ts", ['import { list } from "../admin-ui/list"', 'const bg = "/img/login/bg.png"']),
+    "redirect to a fixed page": ("src/lib/go.ts", ['redirect("/thanks")', 'location.href = "/home"']),
+    "clear a box": ("src/lib/box.ts", ['box.innerHTML = ""', "expect(box.innerHTML).toBe(x)"]),
+    "docs": ("docs/setup.md", ["Open the page and run `npm test`. Do not use innerHTML or eval(x)."]),
+}
+
+
+def test_ordinary_diffs_stay_without_a_trigger():
+    assert len(ORDINARY) >= 10
+    noisy = {name: rt.find_triggers(diff_of(path, *lines)) for name, (path, lines) in ORDINARY.items()}
+    assert {n: h for n, h in noisy.items() if h} == {}
+
+
+def test_no_hit_says_what_was_looked_for_and_never_is_enough():
+    text = triggers_output(DIFF_DOCS)
+    assert "enough" not in text and "a person still decides" in text.lower()
+    for area in rt.TRIGGERS:
+        assert area in text
+    assert "1 file" in text
+
+
+def test_empty_diff_says_nothing_was_checked():
+    assert "nothing was checked" in triggers_output("")
+
+
+def test_reference_table_equals_the_code():
+    ref = pathlib.Path(rt.__file__).resolve().parents[1] / "references/trigger-table.md"
+    rows = {}
+    for line in ref.read_text(encoding="utf-8").splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) == 6 and cells[0] in rt.TRIGGERS:
+            rows[cells[0]] = [set() if c == "none" else {x.strip().strip("`") for x in c.split(",")} for c in cells[1:5]]
+    code = {a: [set(paths), set(rt.ROUTES.get(a, [])), set(words), {n for n, _ in rt.SHAPES.get(a, [])}]
+            for a, (paths, words) in rt.TRIGGERS.items()}
+    assert rows == code

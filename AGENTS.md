@@ -21,7 +21,8 @@ diff touches a risk area, write findings as FILE:LINE with a severity and a fix 
 ## Workflow
 
 1. Confirm the builder ran touched tests and the type check. Get the diff as a file.
-2. Run `scripts/review_tools.py triggers change.diff` to see which specialist checks apply.
+2. Run `scripts/review_tools.py triggers change.diff` to see which specialist checks apply. No signal is not proof of
+   no risk: read the diff and decide.
 3. Review the diff and touched files: behaviour, authorization, input handling, races, error paths, tests.
 4. Write findings as `FILE:LINE | severity | problem | fix` (Critical, Major or Minor).
 5. Run `scripts/review_tools.py lint findings.txt --root .` for format and verdict.

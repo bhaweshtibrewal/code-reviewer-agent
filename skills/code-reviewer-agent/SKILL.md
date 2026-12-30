@@ -7,7 +7,7 @@ metadata:
   source: "https://github.com/bhaweshtibrewal/code-reviewer-agent"
   publisher: "Bhawesh Tibrewal"
   license: "Apache-2.0"
-  version: "0.4.0"
+  version: "0.4.1"
 ---
 
 # Code Reviewer Agent
@@ -112,7 +112,9 @@ Run this before the first task in a project. On every later run, read the files 
 1. **Intake.** Get the diff (`git diff <base>...HEAD > change.diff`), the goal of the change and any threat model.
    Confirm the builder's test and type-check counts.
 2. **Pick specialists.** Run `python3 scripts/review_tools.py triggers change.diff`. It lists which specialist
-   checks the diff needs and why. No trigger, no specialist.
+   checks the diff needs and why: file paths, routes, words and risky calls such as raw HTML, a shell call or SQL
+   built from strings. It is a word search. When it finds nothing it says what it looked for, and you still read the
+   diff and decide.
 3. **Brief the reviewer.** Fill `references/reviewer-brief.md`. If you run reviewers as sub-agents, start a fresh
    one per review.
 4. **Review.** Read the diff and the touched files. Walk `references/review-checklist.md` area by area: authorisation,

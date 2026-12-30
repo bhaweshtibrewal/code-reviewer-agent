@@ -2,6 +2,13 @@
 
 All notable changes to Code Reviewer Agent are listed here. Versions follow semantic versioning.
 
+## v0.4.1
+
+- `review_tools.py triggers` no longer misses risky diffs. It reads `apiKey`, `api_key` and `stripe.paymentIntents` as words, reads routes inside strings such as `/admin/users` and knows payment providers.
+- It now finds risky calls: raw HTML, shell and eval calls, SQL built from strings, a fetch of or a redirect to a caller's address, unsafe deserialising and safety checks switched off.
+- When it finds nothing it says what it looked for and that a person still decides. It used to say that one normal review is enough.
+- Everyday code such as `maxTokens` or a link to `/login` stays without a trigger. A test compares the reference table with the code.
+
 ## v0.4.0
 
 - Anything a user can feel gets one independent look before release. Only internal work with no effect on users may ship first.
