@@ -1,6 +1,6 @@
 {
   "description": "Code Reviewer Agent: a free, open-source AI agent skill for Claude, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot. It runs one independent, read-only code review of a diff or pull request. Findings are FILE:LINE with Critical, Major or Minor severity and a fix. Apache-2.0.",
-  "homepage": "https://bhaweshtibrewal.github.io/xtarvrse-skills/code-reviewer-agent/",
+  "homepage": "https://bhaweshtibrewal.com/ai-agents/code-reviewer-agent/",
   "topics": [
     "code-review",
     "pull-requests",
