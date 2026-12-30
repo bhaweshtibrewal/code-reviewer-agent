@@ -119,27 +119,27 @@
 <line x1="700.2" y1="556.8" x2="788.8" y2="502.2" stroke="#6EA8FE" stroke-opacity="0.35" stroke-width="1.2"/>
 <line x1="1061.4" y1="179.7" x2="917.6" y2="71.2" stroke="#6EA8FE" stroke-opacity="0.35" stroke-width="1.2"/>
 <line x1="1061.4" y1="179.7" x2="971.3" y2="372.9" stroke="#6EA8FE" stroke-opacity="0.35" stroke-width="1.2"/>
-<circle cx="742.4" cy="426.3" r="20" fill="url(#halo)"/>
+<circle cx="742.4" cy="426.3" r="20" fill="#6EA8FE" fill-opacity=".14"/>
 <circle cx="742.4" cy="426.3" r="4.2" fill="#6EA8FE"/>
-<circle cx="742.4" cy="426.3" r="9" fill="none" stroke="#6EA8FE" stroke-opacity=".45"/>
-<circle cx="788.8" cy="502.2" r="20" fill="url(#halo)"/>
+<circle cx="742.4" cy="426.3" r="9" fill="none" stroke="#6EA8FE" stroke-opacity=".5"/>
+<circle cx="788.8" cy="502.2" r="20" fill="#6EA8FE" fill-opacity=".14"/>
 <circle cx="788.8" cy="502.2" r="4.2" fill="#6EA8FE"/>
-<circle cx="788.8" cy="502.2" r="9" fill="none" stroke="#6EA8FE" stroke-opacity=".45"/>
-<circle cx="917.6" cy="71.2" r="20" fill="url(#halo)"/>
+<circle cx="788.8" cy="502.2" r="9" fill="none" stroke="#6EA8FE" stroke-opacity=".5"/>
+<circle cx="917.6" cy="71.2" r="20" fill="#6EA8FE" fill-opacity=".14"/>
 <circle cx="917.6" cy="71.2" r="4.2" fill="#6EA8FE"/>
-<circle cx="917.6" cy="71.2" r="9" fill="none" stroke="#6EA8FE" stroke-opacity=".45"/>
-<circle cx="710.6" cy="474.6" r="20" fill="url(#halo)"/>
+<circle cx="917.6" cy="71.2" r="9" fill="none" stroke="#6EA8FE" stroke-opacity=".5"/>
+<circle cx="710.6" cy="474.6" r="20" fill="#6EA8FE" fill-opacity=".14"/>
 <circle cx="710.6" cy="474.6" r="4.2" fill="#6EA8FE"/>
-<circle cx="710.6" cy="474.6" r="9" fill="none" stroke="#6EA8FE" stroke-opacity=".45"/>
-<circle cx="971.3" cy="372.9" r="20" fill="url(#halo)"/>
+<circle cx="710.6" cy="474.6" r="9" fill="none" stroke="#6EA8FE" stroke-opacity=".5"/>
+<circle cx="971.3" cy="372.9" r="20" fill="#6EA8FE" fill-opacity=".14"/>
 <circle cx="971.3" cy="372.9" r="4.2" fill="#6EA8FE"/>
-<circle cx="971.3" cy="372.9" r="9" fill="none" stroke="#6EA8FE" stroke-opacity=".45"/>
-<circle cx="700.2" cy="556.8" r="20" fill="url(#halo)"/>
+<circle cx="971.3" cy="372.9" r="9" fill="none" stroke="#6EA8FE" stroke-opacity=".5"/>
+<circle cx="700.2" cy="556.8" r="20" fill="#6EA8FE" fill-opacity=".14"/>
 <circle cx="700.2" cy="556.8" r="4.2" fill="#6EA8FE"/>
-<circle cx="700.2" cy="556.8" r="9" fill="none" stroke="#6EA8FE" stroke-opacity=".45"/>
-<circle cx="1061.4" cy="179.7" r="20" fill="url(#halo)"/>
+<circle cx="700.2" cy="556.8" r="9" fill="none" stroke="#6EA8FE" stroke-opacity=".5"/>
+<circle cx="1061.4" cy="179.7" r="20" fill="#6EA8FE" fill-opacity=".14"/>
 <circle cx="1061.4" cy="179.7" r="4.2" fill="#6EA8FE"/>
-<circle cx="1061.4" cy="179.7" r="9" fill="none" stroke="#6EA8FE" stroke-opacity=".45"/>
+<circle cx="1061.4" cy="179.7" r="9" fill="none" stroke="#6EA8FE" stroke-opacity=".5"/>
 <circle cx="777.6" cy="566.9" r="1.1" fill="#7C776E" fill-opacity=".5"/>
 <circle cx="958.5" cy="169.1" r="0.7" fill="#7C776E" fill-opacity=".5"/>
 <circle cx="1159.0" cy="575.9" r="0.8" fill="#7C776E" fill-opacity=".5"/>
@@ -202,9 +202,9 @@
 <circle cx="1012.8" cy="167.3" r="0.6" fill="#7C776E" fill-opacity=".5"/>
 <rect width="1280" height="640" fill="url(#fade)"/>
 </g>
-<rect x="72" y="68" width="323" height="30" rx="15" fill="#15151A" stroke="#2A2A31"/>
+<rect x="72" y="68" width="449" height="30" rx="15" fill="#15151A" stroke="#2A2A31"/>
 <circle cx="89" cy="83" r="4.5" fill="#6EA8FE"/>
-<text x="103" y="88" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12.5" letter-spacing="1.4" fill="#B9B4AA">XTARVRSE SKILLS  ·  ENGINEERING</text>
+<text x="103" y="88" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12.5" letter-spacing="1.4" fill="#B9B4AA">BHAWESH TIBREWAL  ·  AI AGENT  ·  ENGINEERING</text>
 <text x="69" y="282" font-family="Geist, Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="67" font-weight="700" letter-spacing="-2.0" fill="#F6F3EC">Code Reviewer Agent</text>
 <text x="72" y="336" font-family="Geist, Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="28" fill="#B9B4AA">One independent read-only review per diff and one</text>
 <text x="72" y="374" font-family="Geist, Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="28" fill="#B9B4AA">fix round</text>
