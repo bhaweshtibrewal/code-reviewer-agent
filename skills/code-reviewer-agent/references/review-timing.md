@@ -8,7 +8,8 @@ row to "before merge" in its own rules.
 
 | Change touches | When the review runs | What still runs before merge |
 |---|---|---|
-| Ordinary code, copy, styles, docs, tests | After it ships, in the background | Builder's own touched tests and type check |
+| Anything a user can feel: a screen, a flow, an email, speed, data they see | Before release | Tests, type check, one independent look by someone who did not build it |
+| Internal work with no effect on users: refactors, docs, tests | After it ships, in the background | Builder's own touched tests and type check |
 | Auth, sessions, permissions, secrets, input from users | Before merge | Tests, type check, security specialist |
 | Prices, plans, charges, refunds, metering | Before merge | Tests, type check, money specialist, owner's yes |
 | Schema or data migrations | Before merge | Tests, a rollback step, data specialist |
@@ -23,8 +24,8 @@ change to "before merge".
    review.
 2. Findings use the normal format and severities.
 3. A Critical becomes the next piece of work at once. It may mean a rollback.
-4. Majors and Minors become one fix round, then follow-ups. Nobody reviews the fix to a background review again
-   unless it touches a sensitive row.
+4. Majors and Minors become one fix round, then follow-ups. A fix for a Critical or a Major is checked again by
+   someone other than the fixer. Minor fixes are not.
 
 ## Decision rules
 

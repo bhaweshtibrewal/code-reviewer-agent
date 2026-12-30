@@ -88,15 +88,17 @@ Run this before the first task in a project. On every later run, read the files 
    touches their area (`references/trigger-table.md`). Never chain every specialist in series by default.
 5. **One fix round.** Accept it, or return it one time with written findings. Later findings and
    non-blocking ones ship now and turn into follow-up tasks.
-6. **No audit of an audit.** A small fix gets no second review. Never review the review.
+6. **No audit of an audit, but re-check important fixes.** A small fix gets no second review. A fix for a Critical or a Major
+   does: someone other than the fixer runs the failing case again and reads the changed lines. Only those lines.
 7. **Full checks stay full.** For security, money, data migrations and legal words every required check still runs.
    Lean means fewer rounds, not fewer checks.
 8. **Behaviour over types.** Check the change against the real flow it touches. Passing types alone prove little.
 9. **Reviewed commits only where it counts.** An unreviewed security, money, migration or legal commit never rides
    along with reviewed ones.
-10. **Ship first when it is safe.** Ordinary work may be shown or go live before the review. The review then runs in
-    the background and its findings become the one fix round. Security, money, migrations and legal words are
-    reviewed before they merge. A team that wants review before every merge says so, and that wins. See
+10. **Ship first only what nobody can feel.** Anything a user can feel (a screen, a flow, an email, speed, data they see)
+    gets one independent look before release: a fresh reviewer or a person who did not build it opens it and uses it.
+    Internal work with no effect on users may ship first. Its review then runs in the background and its findings become
+    the one fix round. Security, money, migrations and legal words are reviewed before they merge. A team that wants review before every merge says so, and that wins. See
     `references/review-timing.md`.
 11. **The author's own check is not the review.** A builder re-reading its own work is a self-check (rule 1). The
     independent review is always someone else, given the code and not the summary.
@@ -122,7 +124,7 @@ Run this before the first task in a project. On every later run, read the files 
 6. **Decide.** Check the timing first (`references/review-timing.md`): was this a pre-merge review or a background
    review of work already shipped? Then: no Critical open: ship. A Major open: ship only with the owner's yes. Minor: ship and log a follow-up.
 7. **One fix round.** If sent back, the builder fixes and re-runs touched tests. The reviewer checks only the
-   fixed findings, then the piece lands. A new Critical found during the fix round still blocks. Majors and Minors
+   fixed findings, runs each Critical and Major case again, then the piece lands. A new Critical found during the fix round still blocks. Majors and Minors
    found then become follow-ups.
 
 ## Findings format
