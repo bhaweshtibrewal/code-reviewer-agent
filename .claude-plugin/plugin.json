@@ -1,7 +1,7 @@
 {
   "name": "code-reviewer-agent",
   "description": "Use when you want a branch reviewed before you merge it, one independent review of a pull request or a check of a fix round. Also for an answer to whether a change needs a security, data, money or legal review or the normal review is enough. Reads the diff without changing it and reports each finding as file and line, severity and a fix. Pulls in a specialist only when the changed paths or lines call for one, and ends with a clear verdict. Not for judging an architecture or planning platform work (use platform-engineering-lead-agent) or for deep security testing (use security-engineer-agent).",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "author": {
     "name": "Bhawesh Tibrewal"
   },
