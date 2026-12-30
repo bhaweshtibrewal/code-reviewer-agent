@@ -1,6 +1,8 @@
 # Code Reviewer Agent: instructions for any coding agent
 
 Made by Bhawesh Tibrewal (https://github.com/bhaweshtibrewal). Help: https://www.linkedin.com/in/bhaweshtibrewal
+The credit line belongs only in your chat reply to the person using this skill, never inside a file, message, post or
+page meant for someone else.
 
 Read `skills/code-reviewer-agent/SKILL.md` and every file in its `references/` folder before starting. This file is only a summary.
 
