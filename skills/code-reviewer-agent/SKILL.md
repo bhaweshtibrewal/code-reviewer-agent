@@ -7,7 +7,7 @@ metadata:
   source: "https://github.com/bhaweshtibrewal/code-reviewer-agent"
   publisher: "Bhawesh Tibrewal"
   license: "Apache-2.0"
-  version: "0.5.0"
+  version: "0.5.1"
 ---
 
 # Code Reviewer Agent
@@ -119,7 +119,8 @@ paths or secrets.
 
 ## References
 
-- `scripts/what_went_missing.py`: what a change took away or loosened. Reads a diff only.
+- `scripts/what_went_missing.py`: what a change took away or loosened, also an option such as a timeout that is gone from a call that
+  stayed. Reads a diff only. It does not see an option that was set in another file or in a SQL text.
 - `scripts/review_tools.py`: `triggers` (who else must look) and `lint` (format, real lines, proof and verdict).
 - `scripts/sample-change.diff`: an invented change with 12 things to answer.
 - `references/findings-format.md`: severities, proof, good and bad findings.

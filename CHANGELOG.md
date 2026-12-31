@@ -2,6 +2,10 @@
 
 All notable changes to Code Reviewer Agent are listed here. Versions follow semantic versioning.
 
+## v0.5.1
+
+- Fixed: `what_went_missing.py` said nothing when a timeout, a limit such as `take: 50` or a cookie setting such as `httpOnly` was deleted from a call that stayed. Each one has its own line now: `option gone: timeout=10`. It is quiet when the option moved inside the same change or went with the whole call. **A change that passed before can give exit code 1 now.**
+
 ## v0.5.0
 
 - New: `scripts/what_went_missing.py` lists what a change quietly took away: tests that are gone, skipped or expect less, checks and limits removed, errors swallowed, rules switched off, code that acts differently in a test, data dropped, exports that disappeared and new packages. It reads a diff only. Tests included.

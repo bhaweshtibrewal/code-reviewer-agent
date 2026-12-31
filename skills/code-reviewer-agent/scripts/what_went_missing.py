@@ -6,7 +6,7 @@
   python3 what_went_missing.py change.diff --root .     also: is something that was removed still used in the project?
 
 A review looks at what was added. This lists what was lost or loosened: tests that are gone, skipped or now expect another answer,
-checks and limits that were removed, errors that are swallowed, rules switched off, code that acts differently in a test, data
+checks and limits that were removed, options such as a timeout that are gone from a call that stayed, errors that are swallowed, rules switched off, code that acts differently in a test, data
 that is dropped, exports that disappeared and packages that are new.
 
 A line that only moved to another place in the same diff is not listed. Every line is a question, not a verdict: some were
@@ -41,15 +41,18 @@ OFF = [("a lint or type rule is switched off", r"eslint-disable|@ts-ignore|@ts-n
 CHEAT = re.compile(r"NODE_ENV\s*={2,3}\s*['\"]test|['\"]test['\"]\s*={2,3}\s*process\.env|PYTEST_CURRENT_TEST|JEST_WORKER_ID|process\.env\.(?:VITEST|JEST|CI)\b|\bimport\.meta\.vitest|sys\.modules.*pytest|os\.environ.*['\"](?:TESTING|CI)['\"]")
 STUB = re.compile(r"\b(?:TODO|FIXME|HACK|XXX)\b|not implemented|NotImplementedError|placeholder|for now\b|in a real (?:app|implementation)|\bmock(?:ed)? (?:data|response|implementation)", re.I)
 DROP = re.compile(r"\bdrop\s+(?:table|column|constraint|index|policy|schema)\b|\btruncate\b|\bdelete\s+from\s+[\w.\"]+\s*(?:;|$|[\"'`])|\bdrop\s+not\s+null\b|on\s+delete\s+cascade|onDelete:\s*['\"]?cascade|\.deleteMany\(\s*(?:\{\s*\})?\s*\)|\.dropTable\(|\.dropColumn\(|\brevoke\b", re.I)
+OPTION = re.compile(r"\b(?P<name>\w*timeout\w*|take|limit|max(?:_\w+|[A-Z]\w*)?|where|user_?id|verify|http_?only|secure|same_?site|retries|signal)\s*"
+                    r"(?:(?<![=!<>])[:=](?![=>])\s*(?P<value>[^\s,;(){}\[\]]+(?:\([^()]*\))?)?|(?=[,}]))", re.I)
+TYPE = re.compile(r"(?:string|number|boolean|bool|int|float|str|any|unknown|Optional|Date)\b")
 EXPORT = re.compile(r"^\s*export\s+(?:default\s+)?(?:async\s+)?(?:function\s*\*?|const|let|class|type|interface|enum)\s+(\w+)|^(?:async\s+)?def\s+([a-z]\w*)\s*\(|^class\s+(\w+)")
 COMMENT = re.compile(r"^\s*(?://|#(?!\s*(?:type|noqa))|--|/\*|\*)")
 
 
 class Line:
-    __slots__ = ("file", "no", "text")
+    __slots__ = ("file", "no", "text", "block")
 
-    def __init__(self, file, no, text):
-        self.file, self.no, self.text = file, no, text
+    def __init__(self, file, no, text, block=0):
+        self.file, self.no, self.text, self.block = file, no, text, block  # block: lines changed together, with no unchanged line between
 
 
 def squash(text):
@@ -58,21 +61,22 @@ def squash(text):
 
 def read_diff(text):
     """{file: ([removed Line], [added Line])}, [renamed or binary notes]. Line numbers count in the old file for removed lines."""
-    files, name, old, a, b, left_old, left_new = {}, None, None, 0, 0, 0, 0
+    files, name, old, a, b, left_old, left_new, block = {}, None, None, 0, 0, 0, 0, 0
     clean = lambda s: re.sub(r"^[abciw]/", "", s.strip().split("\t")[0].strip('"'))
     for raw in text.splitlines():
         if left_old > 0 or left_new > 0:
             if raw.startswith("-"):
-                files[name][0].append(Line(name, a, raw[1:]))
+                files[name][0].append(Line(name, a, raw[1:], block))
                 a, left_old = a + 1, left_old - 1
                 continue
             if raw.startswith("+"):
-                files[name][1].append(Line(name, b, raw[1:]))
+                files[name][1].append(Line(name, b, raw[1:], block))
                 b, left_new = b + 1, left_new - 1
                 continue
             if raw.startswith("\\"):
                 continue
             if raw.startswith(" ") or not raw:
+                block += 1
                 a, b, left_old, left_new = a + 1, b + 1, left_old - 1, left_new - 1
                 continue
             left_old = left_new = 0
@@ -83,7 +87,7 @@ def read_diff(text):
             name = old if new == "/dev/null" else new
             files.setdefault(name, ([], []))
         elif (m := re.match(r"@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@", raw)) and name:
-            a, b = int(m[1]), int(m[3])
+            a, b, block = int(m[1]), int(m[3]), block + 1
             left_old, left_new = int(m[2] or 1), int(m[4] or 1)
     return files
 
@@ -105,6 +109,32 @@ def closest(line, pool):
         if r > score:
             best, score = other, r
     return best
+
+
+def options_gone(minus, plus):
+    """[(removed Line, option)]: a named option such as timeout=10 that is gone from a call that is still there."""
+    out = []
+    for block in sorted({x.block for x in minus}):
+        old, now = [x for x in minus if x.block == block], "\n".join(x.text for x in plus if x.block == block)
+        before = ""
+        for x in old:
+            for m in () if COMMENT.match(x.text) else OPTION.finditer(x.text):
+                text, opened, depth = before + x.text[:m.start()], None, 0
+                for i in range(len(text) - 1, -1, -1):  # the bracket of the call this option stands in
+                    depth += (text[i] == ")") - (text[i] == "(")
+                    if depth < 0:
+                        opened = re.search(r"(\w+)\s*$", text[:i])
+                        break
+                if m["value"] is None:
+                    inside = depth < 0 and re.search(r"\{[^{}]*$", text)  # { signal } is short for { signal: signal }
+                else:  # alone on its line: the call stands in a line that did not change
+                    alone = not x.text[:m.start()].strip() and text.count("{") <= text.count("}")
+                    inside = depth < 0 or alone and (x.text.rstrip().endswith(",") or ":" in m[0] and re.match(r"[\d\"'`]|true\b|false\b", m["value"]))
+                stays = depth >= 0 or opened and re.search(rf"\b{re.escape(opened[1])}\s*\(", now)
+                if inside and stays and not TYPE.match(m["value"] or "") and not re.search(rf"\b{re.escape(m['name'])}\b", now):
+                    out.append((x, m[0].strip()))
+            before += x.text + "\n"
+    return out
 
 
 def find(files):
@@ -164,6 +194,11 @@ def find(files):
                     say("CHECKS", x, f"a check is gone: {squash(x.text)[:90]}")
                 elif re.search(r"^\s*(?:throw|raise)\b", x.text) and not y:
                     say("ERRORS", x, f"no longer stops here: {squash(x.text)[:80]}")
+            if suffix in CODE:
+                listed = {id(x) for k, x, _ in out if k == "CHECKS"}
+                for x, option in options_gone(minus, plus):
+                    if not (id(x) in listed and re.match(r"where|user_?id", option, re.I)):  # that line is already there as a check
+                        say("OPTIONS", x, f"option gone: {option[:80]}")
         if not test:
             for x in gone:
                 y = closest(x, new)
@@ -207,7 +242,7 @@ def find(files):
 
 
 ASK = {"TESTS": "Was the code wrong, or the test?", "CHECKS": "Who does this check now?", "ERRORS": "Who will notice when it fails?",
-       "NUMBERS": "Who decided the new number?", "RULES": "What was the error that this hides?", "DATA": "Is there a copy, and does running code still need it?",
+       "OPTIONS": "What happens without it?", "NUMBERS": "Who decided the new number?", "RULES": "What was the error that this hides?", "DATA": "Is there a copy, and does running code still need it?",
        "EXPORTS": "Does anything still use it?", "UNFINISHED": "Is this done?", "PACKAGES": "Does it exist, is it the one you mean and who makes it? Agents invent names"}
 
 

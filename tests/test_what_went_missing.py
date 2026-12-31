@@ -105,3 +105,46 @@ def test_lint_asks_for_proof_only_when_told():
     assert "needs a fifth part" in rt.lint(line, None, True)[0][0]
     assert rt.lint(line + " | proof: GET /orders/2 as customer 1 gives 200", None, True)[0] == []
     assert rt.lint("src/a.ts:1 | Minor | odd name | call it total instead", None, True)[0] == []
+
+
+# A blind reader of 2026-12-31: a timeout taken out of a call that stayed gave no line at all.
+OPTION_GONE = [
+    ("a.py", "r = requests.get(url, timeout=10)", "r = requests.get(url)", "timeout=10"),
+    ("a.js", "const r = await fetch(url, { signal: AbortSignal.timeout(5000) });", "const r = await fetch(url);", "signal: AbortSignal.timeout(5000)"),
+    ("a.js", "const r = await axios.get(url, {\n  timeout: 5000,\n});", "const r = await axios.get(url);", "timeout: 5000"),
+    ("a.ts", "  const rows = await db.order.findMany({ where, take: 50 });", "  const rows = await db.order.findMany({ where });", "take: 50"),
+    ("a.ts", "db.order.findMany({ where: { userId: user.id }, orderBy })", "db.order.findMany({ orderBy })", "userId: user.id"),
+    ("a.py", "rows = query(sql, limit=100, user=u)", "rows = query(sql, user=u)", "limit=100"),
+    ("a.ts", 'res.cookie("sid", id, { httpOnly: true, secure: true });', 'res.cookie("sid", id, { secure: true });', "httpOnly: true"),
+    ("a.ts", 'res.cookie("sid", id, { sameSite: "lax", path: "/" });', 'res.cookie("sid", id, { path: "/" });', 'sameSite: "lax"'),
+    ("a.py", "ask(prompt, max_tokens=500)", "ask(prompt)", "max_tokens=500"),
+    ("a.js", "fetch(url, { signal, headers })", "fetch(url, { headers })", "signal"),
+]
+OPTION_STAYS = [
+    ("a.py", "r = requests.get(url, timeout=10)", "r = requests.get(\n    url,\n    timeout=10,\n)"),
+    ("a.js", "fetch(url, { signal: s });", "fetch(url, { headers, signal: s });"),
+    ("a.py", "timeout = 10", "wait = 10"),
+    ("a.py", "r = requests.get(url, timeout=10)", ""),
+    ("a.ts", "type Q = { limit: number };", "type Q = {};"),
+    ("a.ts", "show(limit, page)", "show(page)"),
+    ("a.ts", "const old = {\n  timeout: 5000,\n};", ""),
+    ("a.ts", "interface Q {\n  limit: Amount;\n  where: string,\n}", ""),
+]
+
+
+def test_an_option_that_is_gone_from_a_call_that_stayed():
+    for path, minus, plus, what in OPTION_GONE:
+        code, out = run(diff(path, minus, plus))
+        assert code == 1 and what in out and f"  {path}:" in out, (path, minus, out)
+        assert out.count(what) == 1, out
+    # the call itself did not change, only the line with the option went
+    text = "--- a/a.js\n+++ b/a.js\n@@ -1,4 +1,3 @@\n const r = await get(url, {\n-  timeout: 5000,\n   retry: 2,\n });\n"
+    assert "option gone: timeout: 5000" in run(text)[1], run(text)[1]
+    text = "--- a/a.py\n+++ b/a.py\n@@ -1,5 +1,3 @@\n r = get(\n-    timeout=10,\n-    verify=ca,\n     url,\n )\n"
+    assert "timeout=10" in run(text)[1] and "verify=ca" in run(text)[1], run(text)[1]
+
+
+def test_an_option_that_moved_or_went_with_its_call_is_quiet():
+    for path, minus, plus in OPTION_STAYS:
+        code, out = run(diff(path, minus, plus))
+        assert "option gone" not in out, (path, minus, out)
