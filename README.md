@@ -25,27 +25,6 @@ It works in any agent that loads the open Agent Skills format: Claude Code and t
 
 ## What it does
 
-**"Done, all tests pass", says your coding agent. Because one test is gone, one is skipped and one asks for less.** A normal
-review looks at what was added. This looks at what was taken away:
-
-```text
-$ python3 scripts/what_went_missing.py scripts/sample-change.diff
-TESTS. Was the code wrong, or the test?
-  src/orders.test.ts:3  this test is gone: "another customer cannot read the order"
-  src/orders.test.ts:5  expects less than before: expect(o.total).toBe(4900)  ->  expect(o.total).toBeDefined()
-CHECKS. Who does this check now?
-  src/orders.ts:7  a check is gone: const user = await requireUser(req)
-NUMBERS. Who decided the new number?
-  src/orders.ts:10  const discount = Math.min(order.discount, 20)  ->  80
-RULES. What was the error that this hides?
-  src/orders.ts:9  acts differently in a test: if (process.env.NODE_ENV === "test") return { ok: true }
-12 to answer. On purpose is a fine answer, if the change says so.
-```
-
-Shortened. A line that only moved is not listed. It reads the diff as text and knows JavaScript, TypeScript, Python, SQL and
-common settings. It does not see wrong logic: that is what the review after it is for. Run it inside
-`skills/code-reviewer-agent/`.
-
 <h3>Specialists join only when needed</h3>
 
 <img align="right" src="assets/row-1.svg" alt="Specialists join only when needed: a captured run" width="470">
@@ -74,6 +53,27 @@ The review ends with safe to merge, merge with the owner's yes or blocked.
 
 <details>
 <summary><b>Everything it does, in full</b></summary>
+
+**"Done, all tests pass", says your coding agent. Because one test is gone, one is skipped and one asks for less.** A normal
+review looks at what was added. This looks at what was taken away:
+
+```text
+$ python3 scripts/what_went_missing.py scripts/sample-change.diff
+TESTS. Was the code wrong, or the test?
+  src/orders.test.ts:3  this test is gone: "another customer cannot read the order"
+  src/orders.test.ts:5  expects less than before: expect(o.total).toBe(4900)  ->  expect(o.total).toBeDefined()
+CHECKS. Who does this check now?
+  src/orders.ts:7  a check is gone: const user = await requireUser(req)
+NUMBERS. Who decided the new number?
+  src/orders.ts:10  const discount = Math.min(order.discount, 20)  ->  80
+RULES. What was the error that this hides?
+  src/orders.ts:9  acts differently in a test: if (process.env.NODE_ENV === "test") return { ok: true }
+12 to answer. On purpose is a fine answer, if the change says so.
+```
+
+Shortened. A line that only moved is not listed. It reads the diff as text and knows JavaScript, TypeScript, Python, SQL and
+common settings. It does not see wrong logic: that is what the review after it is for. Run it inside
+`skills/code-reviewer-agent/`.
 
 1. **What went missing.** Tests, checks, limits, errors, rules, data and exports that a change took away. New packages too.
 2. **Who else must look.** Paths, routes, words and risky calls that call for a security, data, money or legal check. With no
