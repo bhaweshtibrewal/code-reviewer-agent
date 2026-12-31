@@ -6,7 +6,7 @@
   python3 review_tools.py lint findings.txt --proof    also ask each Critical and Major for a fifth part, "proof: ..."
 
 Use "-" to read from standard input. Standard library only.
-Exit codes: triggers 0; lint 0 safe, 1 format problems, 3 Major open, 4 Critical open.
+Exit codes: triggers 0; lint 0 safe, 1 format problems or no findings and no "none", 3 Major open, 4 Critical open; 2 nothing was read.
 """
 from __future__ import annotations
 
@@ -14,6 +14,7 @@ import argparse
 import pathlib
 import re
 import sys
+import unicodedata
 
 # Path signals: a word must equal a folder name or a word of the file name; ".x" must equal the suffix (or the file
 # name, or start it, for dot files such as .env.local). Content signals match whole words on changed lines that are
@@ -95,7 +96,7 @@ SHAPES = {
                                   r"""|\bpaddle\.(?:checkout|initialize|setup|transactions|subscriptions|customers|prices|webhooks|environment)\b)"""),
     ],
 }
-SQL_TEMPLATE = re.compile(rf"([\w.$]*)(?:<[^<>`]*>)?`(?:[^`]*?){SQL}[^`]*?\$\{{")
+SQL_RE = re.compile(SQL)
 SAFE_SQL_TAGS = ("sql", "$queryRaw", "$executeRaw", "Prisma.sql")
 STRING_RE = re.compile(r"""(["'`])((?:(?!\1).)*)\1""")
 LINK_BEFORE = re.compile(r"(?:\bhref|\bto)\s*[=:]\s*\{?\s*$|(?:redirect|push|replace|assign)\(\s*(?:\d{3}\s*,\s*)?$|location(?:\.href)?\s*=\s*$")
@@ -111,19 +112,39 @@ MARKUP_SUFFIXES = (".tsx", ".jsx", ".vue", ".svelte")
 LAYOUT_WORDS = ("classname", "class", "style", "animation", "keyframes", "layout", "grid", "flex", "margin", "padding",
                 "transition", "transform")
 COMMENT_RE = re.compile(r"^\s*(//|#|--|/\*|\*)")
+CLOSED_COMMENT = re.compile(r"^\s*(?:/\*.*?\*/|\*/)")
+LONG_LINE = 2000  # a minified file; the patterns for risky calls would take minutes on it
 SEVERITIES = ("Critical", "Major", "Minor")
 LINE_RE = re.compile(r"^(?P<file>[^\s|:][^|:]*):(?P<line>\d+)\s*\|\s*(?P<sev>\w+)\s*\|\s*(?P<issue>[^|]+?)\s*\|\s*(?P<fix>.+)$")
 
 
 def read(path: str) -> str:
-    return sys.stdin.read() if path == "-" else pathlib.Path(path).read_text(encoding="utf-8", errors="replace")
+    return sys.stdin.read() if path == "-" else pathlib.Path(path).read_bytes().decode("utf-8-sig", "replace")
+
+
+def plain(text: str) -> str:
+    """Text from a diff or a findings file, without control codes and invisible characters."""
+    return "".join(ch for ch in text if unicodedata.category(ch) not in ("Cc", "Cf"))
 
 
 def parse_diff(text: str):
-    """Return {file: [added or removed lines]} from a unified diff."""
-    files, current, old = {}, None, None
-    for line in text.splitlines():
-        if line.startswith("--- "):
+    """Return {file: [added or removed lines]} from a unified diff. The numbers in the @@ line say what is content."""
+    files, current, old, left_old, left_new = {}, None, None, 0, 0
+    for line in text.split("\n"):
+        line = line.rstrip("\r")
+        if left_old > 0 or left_new > 0:
+            if line[:1] in ("+", "-"):
+                left_old, left_new = left_old - (line[0] == "-"), left_new - (line[0] == "+")
+                files[current] += line[1:].splitlines()
+                continue
+            if line[:1] in (" ", "\\", ""):
+                left_old, left_new = left_old - (line[:1] != "\\"), left_new - (line[:1] != "\\")
+                continue
+            left_old = left_new = 0
+        hunk = re.match(r"@@ -\d+(?:,(\d+))? \+\d+(?:,(\d+))? @@", line)
+        if hunk and current:
+            left_old, left_new = int(hunk[1] or 1), int(hunk[2] or 1)
+        elif line.startswith("--- "):
             name = line[4:].strip().split("\t")[0]
             old = name[2:] if name.startswith(("a/", "b/")) else name
         elif line.startswith("+++ "):
@@ -132,9 +153,20 @@ def parse_diff(text: str):
                 name = old  # a deleted file keeps its old path
             current = name[2:] if name.startswith(("a/", "b/")) else name
             files.setdefault(current, [])
-        elif current and line[:1] in "+-" and not line.startswith(("+++", "---")):
-            files[current].append(line[1:])
+        elif current and line[:1] in ("+", "-") and not line.startswith(("+++", "---")):
+            files[current].append(line[1:])  # a handmade diff, with wrong numbers in the @@ line
     return files
+
+
+def code_lines(lines):
+    """Changed lines without blank ones and comments. Code behind a closed comment stays."""
+    out = []
+    for line in lines:
+        while (m := CLOSED_COMMENT.match(line)):
+            line = line[m.end():]
+        if line.strip() and not COMMENT_RE.match(line):
+            out.append(line)
+    return out
 
 
 def path_words(path: str):
@@ -183,6 +215,18 @@ def route_hit(route: str, signals):
     return next((s for s in signals if s in words), None)
 
 
+def sql_template(body):
+    """Is there SQL with a ${value} in a template string that no safe tag protects?"""
+    parts = body.split("`")
+    for before, text in zip(parts, parts[1:]):
+        m = SQL_RE.search(text)
+        if m and text.rfind("${") >= m.end():
+            tag = re.search(r"([\w.$]*)(?:<[^<>]*>)?$", before[-300:])[1]
+            if tag not in SAFE_SQL_TAGS and not tag.endswith((".sql", ".$queryRaw", ".$executeRaw")):
+                return True
+    return False
+
+
 def shape_hits(code):
     """Names of the risky calls on the changed code lines of one file, by area."""
     body, user = "\n".join(code), USER
@@ -195,15 +239,14 @@ def shape_hits(code):
         for name, rx in shapes:
             if re.search(rx.replace("{user}", user), body, re.M):
                 yield area, name
-            elif name == "SQL built from strings" and any(m[1] not in SAFE_SQL_TAGS and not m[1].endswith((".sql", ".$queryRaw", ".$executeRaw"))
-                                                          for m in SQL_TEMPLATE.finditer(body)):
+            elif name == "SQL built from strings" and sql_template(body):
                 yield area, name
 
 
 def find_triggers(diff_text: str):
     hits = {}
     for f, lines in parse_diff(diff_text).items():
-        code = [ln for ln in lines if ln.strip() and not COMMENT_RE.match(ln)]
+        code = code_lines(lines)
         body = HARMLESS.sub(" ", plain_words("\n".join(code)))
         suffix = pathlib.PurePosixPath(f.lower()).suffix
         for area, (paths, words) in TRIGGERS.items():
@@ -216,6 +259,7 @@ def find_triggers(diff_text: str):
                     hits.setdefault(area, set()).add(f"{f} changes a line with '{w}'")
                     break
         if suffix not in PROSE_SUFFIXES:
+            code = [ln for ln in code if len(ln) <= LONG_LINE]
             routes = [r for ln in code for r in routes_in(f, ln)]
             for area, signals in ROUTES.items():
                 named = next((r for r in routes if route_hit(r, signals)), None)
@@ -231,6 +275,13 @@ def find_triggers(diff_text: str):
     return hits
 
 
+def long_lines(diff_text: str) -> str:
+    n = sum(len(ln) > LONG_LINE for f, lines in parse_diff(diff_text).items() for ln in code_lines(lines)
+            if pathlib.PurePosixPath(f.lower()).suffix not in PROSE_SUFFIXES)
+    return n and (f"not looked at for routes and risky calls: {n} line{'' if n == 1 else 's'} of more than {LONG_LINE:,} characters, "
+                  "as in a minified file. Read where they come from.")
+
+
 def no_hit_text(diff_text: str) -> str:
     n = len(parse_diff(diff_text))
     if not n:
@@ -244,8 +295,10 @@ def no_hit_text(diff_text: str) -> str:
 def lint(text: str, root, proof=False):
     problems, counts = [], {s: 0 for s in SEVERITIES}
     lines = [ln.strip() for ln in text.splitlines() if ln.strip() and not ln.lstrip().startswith("#")]
-    if lines == ["none"]:
+    if [ln.lower() for ln in lines] == ["none"]:
         return problems, counts
+    if not lines:
+        return ["nothing was reviewed: no finding in this file. A review that found nothing writes the one word none"], counts
     for no, ln in enumerate(lines, 1):
         m = LINE_RE.match(ln)
         if not m:
@@ -261,8 +314,11 @@ def lint(text: str, root, proof=False):
         if len(m["fix"].split("|")[0].split()) < 3:
             problems.append(f"finding {no}: the fix is too short to act on")
         if root is not None:
-            f = pathlib.Path(root) / m["file"].strip()
-            if not f.is_file():
+            top = pathlib.Path(root).resolve()
+            f = (top / m["file"].strip()).resolve()
+            if top != f and top not in f.parents:
+                problems.append(f"finding {no}: this file is outside the project folder: {m['file'].strip()}")
+            elif not f.is_file():
                 problems.append(f"finding {no}: file not found: {m['file'].strip()}")
             else:
                 n = sum(1 for _ in f.open(encoding="utf-8", errors="replace"))
@@ -289,18 +345,25 @@ def main(argv=None, out=sys.stdout) -> int:
     li.add_argument("--root", help="repo root, to check that each FILE:LINE exists")
     li.add_argument("--proof", action="store_true", help="refuse a Critical or Major without '| proof: ...'")
     args = p.parse_args(argv)
+    try:
+        text = read(args.diff if args.cmd == "triggers" else args.findings)
+    except OSError as e:
+        print(f"nothing was read: {e}", file=out)
+        return 2
     if args.cmd == "triggers":
-        diff_text = read(args.diff)
+        diff_text = text
         hits = find_triggers(diff_text)
         if not hits:
             print(no_hit_text(diff_text), file=out)
         for area in sorted(hits):
-            print(f"{area}: " + "; ".join(sorted(hits[area])[:3]), file=out)
+            print(plain(f"{area}: " + "; ".join(sorted(hits[area])[:3])), file=out)
+        if long_lines(diff_text):
+            print(long_lines(diff_text), file=out)
         return 0
-    problems, counts = lint(read(args.findings), args.root, args.proof)
+    problems, counts = lint(text, args.root, args.proof)
     for pr in problems:
-        print(pr, file=out)
-    v = verdict(counts)
+        print(plain(pr), file=out)
+    v = "NO VERDICT, see above" if problems and not (counts["Critical"] or counts["Major"]) else verdict(counts)
     print(f"{counts['Critical']} Critical, {counts['Major']} Major, {counts['Minor']} Minor: {v}", file=out)
     if problems:
         return 1

@@ -4,6 +4,7 @@ import importlib.util
 import io
 import pathlib
 import tempfile
+import time
 
 SCRIPTS = pathlib.Path(__file__).resolve().parent.parent / "skills/code-reviewer-agent/scripts"
 
@@ -148,3 +149,40 @@ def test_an_option_that_moved_or_went_with_its_call_is_quiet():
     for path, minus, plus in OPTION_STAYS:
         code, out = run(diff(path, minus, plus))
         assert "option gone" not in out, (path, minus, out)
+
+
+def test_a_change_of_12000_lines_takes_seconds():
+    words = "user order total limit fetch amount price orgId verify parse item list email status".split()
+    line = lambda i, k: [f"  const {words[i % 14]}{i} = await {words[i * k % 13]}(q{i % 97}, {{ timeout: {i % 60} }});",
+                         f"  if (!{words[i % 11]}.{words[i * k % 7]}{i}) return {i};", f"  max{words[i % 9]}{i % 500}: {i * k % 1000},"][i % 3]
+    text = diff("src/a.ts", "\n".join(line(i, 5) for i in range(6000)), "\n".join(line(i, 11) for i in range(6000)))
+    start = time.time()
+    code, out = run(text)
+    assert code == 1 and "6000 lines added, 6000 removed" in out
+    assert time.time() - start < 40  # 3 to 7 seconds on a laptop, minutes before
+
+
+def test_the_closest_line_is_the_one_a_full_comparison_finds():
+    import difflib
+    import random
+    rnd = random.Random(4)
+    make = lambda: wm.Line("a", 1, "".join(rnd.choice(["await ", "limit", "(", ")", "user", ".id", " = ", "10", "take", ", "]) for _ in range(rnd.randint(1, 9))))
+    for _ in range(150):
+        x, pool = make(), [make() for _ in range(40)]
+        best, score = None, 0.6
+        for other in pool:
+            r = difflib.SequenceMatcher(None, wm.squash(x.text), wm.squash(other.text)).ratio()
+            if r > score:
+                best, score = other, r
+        assert wm.closest(x, pool) is best
+
+
+def test_a_minified_line_is_skipped_and_said():
+    code, out = run(diff("a.js", "const a=b(c,{timeout:3});if(!x)y();" * 3000, "const a=b(c,{timeout:4});if(!x)y();" * 3000))
+    assert "Not looked at: 2 lines of more than 2,000 characters" in out
+
+
+def test_code_behind_a_closed_comment_and_no_control_codes():
+    code, out = run(diff("a.ts", "/* 1 */ requireAdmin(user); // \x1b[2J​x", ""))
+    assert code == 1 and "a check is gone" in out and "\x1b" not in out and "​" not in out
+    assert run(diff("a.ts", "/* requireAdmin(user) */", ""))[0] == 0

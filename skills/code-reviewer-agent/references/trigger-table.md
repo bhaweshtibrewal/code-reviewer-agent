@@ -11,10 +11,10 @@ How matching works:
 - **Route signals** equal a word in a route written inside a string (`"/admin/users"`). Links (`href`), redirects to a
   fixed page, imports and image files do not count.
 - **Content signals** match whole words on changed lines. `apiKey`, `api_key` and `API_KEY` all read as "api key".
-  `stripe.paymentIntents` reads as "payment intents". Lines that are only comments are skipped. So are everyday names
+  `stripe.paymentIntents` reads as "payment intents". Lines that are only comments are skipped, code behind a closed `/* */` is read. So are everyday names
   such as `maxTokens` and `revokeObjectURL`.
 - **Risky calls** are code patterns, listed below the table. Routes and risky calls are not read in text files (`.md`,
-  `.rst`, `.txt`, `.adoc`).
+  `.rst`, `.txt`, `.adoc`) and not in lines of more than 2,000 characters. The script says how many it skipped.
 - **Markup files** (`.tsx`, `.jsx`, `.vue`, `.svelte`) join the browser check only when a changed line has a look or
   layout word (class, style, grid, flex, animation and the like).
 

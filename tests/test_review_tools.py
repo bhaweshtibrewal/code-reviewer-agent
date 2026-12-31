@@ -2,6 +2,7 @@ import io
 import pathlib
 import sys
 import tempfile
+import time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "skills/code-reviewer-agent/scripts"))
 import review_tools as rt  # noqa: E402
@@ -232,3 +233,72 @@ def test_reference_table_equals_the_code():
     code = {a: [set(paths), set(rt.ROUTES.get(a, [])), set(words), {n for n, _ in rt.SHAPES.get(a, [])}]
             for a, (paths, words) in rt.TRIGGERS.items()}
     assert rows == code
+
+
+# From an independent review on 31 December 2026: ways a change or an empty file got past the script.
+def lint_run(text, *more):
+    f = pathlib.Path(tempfile.mkdtemp()) / "findings.txt"
+    f.write_text(text, encoding="utf-8")
+    out = io.StringIO()
+    return rt.main(["lint", str(f), *more], out), out.getvalue()
+
+
+def test_an_empty_findings_file_is_not_a_pass():
+    for text in ("", "\n\n", "# Findings\n"):
+        code, out = lint_run(text)
+        assert code == 1 and "nothing was reviewed" in out and "SAFE" not in out, (text, out)
+    code, out = lint_run("I could not read the diff.\n")
+    assert code == 1 and "SAFE" not in out
+    code, out = lint_run("# Findings\nNone\n")
+    assert code == 0 and "SAFE TO MERGE" in out
+
+
+def test_a_missing_file_is_exit_2():
+    out = io.StringIO()
+    assert rt.main(["triggers", "no-such.diff"], out) == 2 and "nothing was read" in out.getvalue()
+
+
+def test_a_line_that_looks_like_a_file_header_is_content():
+    diff = "--- a/x.js\n+++ b/x.js\n@@ -0,0 +1,4 @@\n+/*\n+++ n.md\n+*/\n+eval(req.query.x);\n"
+    assert set(rt.parse_diff(diff)) == {"x.js"}
+    assert "shell or eval call" in str(rt.find_triggers(diff))
+
+
+def test_code_behind_a_comment_or_a_lone_line_break_is_read():
+    for line in ("/**/ eval(req.query.x)", "/* a */ /* b */eval(req.query.x)", "*/ eval(req.query.x)", "// a\reval(req.query.x)",
+                 "// a eval(req.query.x)"):
+        diff = f"--- a/x.js\n+++ b/x.js\n@@ -0,0 +1 @@\n+{line}\n"
+        assert "shell or eval call" in str(rt.find_triggers(diff)), repr(line)
+    assert not rt.find_triggers("--- a/x.js\n+++ b/x.js\n@@ -0,0 +1 @@\n+/* eval(req.query.x) */\n")
+
+
+def test_a_very_long_line_is_skipped_and_said():
+    f = pathlib.Path(tempfile.mkdtemp()) / "c.diff"
+    f.write_text("--- a/x.js\n+++ b/x.js\n@@ -0,0 +1 @@\n+" + '"select a ' * 20000 + "\n", encoding="utf-8")
+    out, start = io.StringIO(), time.time()
+    assert rt.main(["triggers", str(f)], out) == 0
+    assert time.time() - start < 10 and "1 line of more than 2,000 characters" in out.getvalue()
+
+
+def test_many_sql_words_after_one_backtick_take_no_time():
+    diff = "--- a/x.js\n+++ b/x.js\n@@ -0,0 +1,20001 @@\n+`\n" + "+ where x order by\n" * 20000
+    start = time.time()
+    rt.find_triggers(diff)
+    assert time.time() - start < 10
+
+
+def test_root_holds_the_file_names_inside():
+    d = tmp_repo()
+    (d.parent / "outside-of-it.txt").write_text("one\n", encoding="utf-8")
+    for name in ("../outside-of-it.txt", str(d.parent / "outside-of-it.txt")):
+        code, out = lint_run(f"{name}:1 | Minor | a problem here | change it like this\n", "--root", str(d))
+        assert code == 1 and "outside the project folder" in out, out
+    assert lint_run("src/../src/app.py:1 | Minor | a problem here | change it like this\n", "--root", str(d))[0] == 0
+
+
+def test_no_control_codes_on_the_screen():
+    f = pathlib.Path(tempfile.mkdtemp()) / "c.diff"
+    f.write_text("--- a/x.js\n+++ b/x.js\n@@ -0,0 +1 @@\n+app.get('/admin/\x1b[2J​/x', f)\n", encoding="utf-8")
+    out = io.StringIO()
+    rt.main(["triggers", str(f)], out)
+    assert "/admin/" in out.getvalue() and "\x1b" not in out.getvalue() and "​" not in out.getvalue()

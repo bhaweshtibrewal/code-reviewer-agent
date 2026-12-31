@@ -2,6 +2,17 @@
 
 All notable changes to Code Reviewer Agent are listed here. Versions follow semantic versioning.
 
+## v0.5.2
+
+Found by an independent review. If you let a build pass on `lint`, run it again on reviews you accepted before.
+
+- Fixed: `review_tools.py lint` said SAFE TO MERGE with exit code 0 when the findings file was empty or held only a heading, for example because the reviewer had stopped early. It says "nothing was reviewed" with exit code 1 now. A review that found nothing writes `none`.
+- Fixed: the author of a change could hide code from `triggers`: behind a closed comment on the same line, after a line that looks like the header of another file or after an unusual line break. All three are read now.
+- Fixed: one very long line, as in a minified file, could keep `triggers` busy for minutes. Lines of more than 2,000 characters are skipped for routes and risky calls and the script says how many.
+- Fixed: with `--root`, `lint` opened files outside the project folder. It refuses them now.
+- Fixed: control codes and invisible characters from a diff went to your screen.
+- `what_went_missing.py` needs 3 to 7 seconds for a change of 12,000 lines. It took minutes before. The results are the same, except that very long lines are skipped and counted.
+
 ## v0.5.1
 
 - Fixed: `what_went_missing.py` said nothing when a timeout, a limit such as `take: 50` or a cookie setting such as `httpOnly` was deleted from a call that stayed. Each one has its own line now: `option gone: timeout=10`. It is quiet when the option moved inside the same change or went with the whole call. **A change that passed before can give exit code 1 now.**
