@@ -2,6 +2,12 @@
 
 All notable changes to Code Reviewer Agent are listed here. Versions follow semantic versioning.
 
+## v0.5.0
+
+- New: `scripts/what_went_missing.py` lists what a change quietly took away: tests that are gone, skipped or expect less, checks and limits removed, errors swallowed, rules switched off, code that acts differently in a test, data dropped, exports that disappeared and new packages. It reads a diff only. Tests included.
+- New: `lint --proof` refuses a Critical or a Major without the request, input or test that shows it. Without the flag nothing changes. `references/findings-format.md` says what counts as proof for six kinds of bugs.
+- Changed: a founder who works with a coding agent is the default. `SKILL.md` is shorter and gives a first result before it asks anything.
+
 ## v0.4.1
 
 - `review_tools.py triggers` no longer misses risky diffs. It reads `apiKey`, `api_key` and `stripe.paymentIntents` as words, reads routes inside strings such as `/admin/users` and knows payment providers.

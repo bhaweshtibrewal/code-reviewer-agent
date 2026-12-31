@@ -11,7 +11,7 @@
 
 Works in Claude Code, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot.
 
-<a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-licence-dark.svg"><img src="assets/badge-licence-light.svg" alt="Licence: APACHE-2.0" height="30"></picture></a> <a href="CHANGELOG.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-version-dark.svg"><img src="assets/badge-version-light.svg" alt="Version: 0.4.1" height="30"></picture></a> <a href="https://www.npmjs.com/package/bhaweshtibrewal-crew"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-mcp-dark.svg"><img src="assets/badge-mcp-light.svg" alt="Mcp: ON NPM" height="30"></picture></a> <a href="https://bhaweshtibrewal.com/ai-agents/code-reviewer-agent/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-site-dark.svg"><img src="assets/badge-site-light.svg" alt="Website of the crew" height="30"></picture></a>
+<a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-licence-dark.svg"><img src="assets/badge-licence-light.svg" alt="Licence: APACHE-2.0" height="30"></picture></a> <a href="CHANGELOG.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-version-dark.svg"><img src="assets/badge-version-light.svg" alt="Version: 0.5.0" height="30"></picture></a> <a href="https://www.npmjs.com/package/bhaweshtibrewal-crew"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-mcp-dark.svg"><img src="assets/badge-mcp-light.svg" alt="Mcp: ON NPM" height="30"></picture></a> <a href="https://bhaweshtibrewal.com/ai-agents/code-reviewer-agent/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-site-dark.svg"><img src="assets/badge-site-light.svg" alt="Website of the crew" height="30"></picture></a>
 
 <h3><a href="#quick-install">Install</a> &nbsp;·&nbsp; <a href="https://github.com/bhaweshtibrewal/ai-agents">The whole AI crew</a></h3>
 
@@ -24,6 +24,27 @@ Runs one independent read-only review of a diff with severity-tagged FILE:LINE f
 It works in any agent that loads the open Agent Skills format: Claude Code and the Claude apps, ChatGPT, Gemini, Codex, Cursor, GitHub Copilot and local agents (see [Use it with](#use-it-with)). An `AGENTS.md` copy covers other coding agents.
 
 ## What it does
+
+**"Done, all tests pass", says your coding agent. Because one test is gone, one is skipped and one asks for less.** A normal
+review looks at what was added. This looks at what was taken away:
+
+```text
+$ python3 scripts/what_went_missing.py scripts/sample-change.diff
+TESTS. Was the code wrong, or the test?
+  src/orders.test.ts:3  this test is gone: "another customer cannot read the order"
+  src/orders.test.ts:5  expects less than before: expect(o.total).toBe(4900)  ->  expect(o.total).toBeDefined()
+CHECKS. Who does this check now?
+  src/orders.ts:7  a check is gone: const user = await requireUser(req)
+NUMBERS. Who decided the new number?
+  src/orders.ts:10  const discount = Math.min(order.discount, 20)  ->  80
+RULES. What was the error that this hides?
+  src/orders.ts:9  acts differently in a test: if (process.env.NODE_ENV === "test") return { ok: true }
+12 to answer. On purpose is a fine answer, if the change says so.
+```
+
+Shortened. A line that only moved is not listed. It reads the diff as text and knows JavaScript, TypeScript, Python, SQL and
+common settings. It does not see wrong logic: that is what the review after it is for. Run it inside
+`skills/code-reviewer-agent/`.
 
 <h3>Specialists join only when needed</h3>
 
@@ -54,18 +75,16 @@ The review ends with safe to merge, merge with the owner's yes or blocked.
 <details>
 <summary><b>Everything it does, in full</b></summary>
 
-1. Confirms the builder already ran touched tests and the type check.
-2. Reads the diff and lists which specialist checks it triggers (security, data, money, legal, brand, browser) from
-   file paths, routes, words and risky calls. With no signal it says what it looked for and leaves the decision to you.
-3. Briefs one independent reviewer with the code plus the threat model, not the author's view of it.
-4. Writes findings as `FILE:LINE | severity | problem | fix` and lints them against the real files.
-5. Gives a verdict and allows one fix round. Anything later ships as a follow-up.
-6. Picks the timing: ordinary work can ship first and be reviewed in the background, while security, money,
-   migrations and legal words are always reviewed before merge.
+1. **What went missing.** Tests, checks, limits, errors, rules, data and exports that a change took away. New packages too.
+2. **Who else must look.** Paths, routes, words and risky calls that call for a security, data, money or legal check. With no
+   signal it says what it looked for and leaves the decision to you.
+3. **Findings with proof.** File, line, severity, fix and the request or test that shows it. The check refuses lines that do not
+   exist.
+4. **One verdict.** Safe to merge, merge with the owner's yes or blocked.
+5. **One fix round.** Only the findings, each important case run again.
+6. **A brief for a fresh reviewer**, with the code and without the author's reasons.
 
-It also ships a review checklist by area (authorisation, input, error paths, silent fallbacks, concurrency, tests,
-contracts, migrations, generated files), a sibling sweep rule for every bug found, a large-diff rule and a worked
-example.
+It never edits the code it reviews.
 
 </details>
 
@@ -113,10 +132,10 @@ Setup lines for other clients are in the [MCP server README](https://github.com/
 
 ## First run
 
-On first use in a project the skill sets itself up. It reads `.crew/profile.md` (shared by every crew member) and
-`.crew/code-reviewer-agent.md`, or detects what it can from your project and asks at most 5 short questions with suggested
-defaults. It reads your test and type-check commands and base branch, then asks when ordinary work gets reviewed. Skip any question, or say "reconfigure" later. No secrets are stored, only environment
-variable names.
+You get a first result from what you paste or point at, before any question. Then the skill reads `.crew/profile.md` (shared
+by every crew member) and `.crew/code-reviewer-agent.md` if they exist, asks at most 3 short questions with defaults and offers to
+save the answers: the command that runs the tests, the base branch and which parts must always be read before they go in. Skip any question, or say "reconfigure" later. No secrets are
+stored, only environment variable names.
 
 </details>
 
@@ -254,10 +273,10 @@ Installer commands change between versions. If one fails, check it against your 
 
 ```text
 skills/code-reviewer-agent/SKILL.md          the workflow (Agent Skills format)
-AGENTS.md                         the same workflow for other agents
-skills/code-reviewer-agent/scripts/review_tools.py   triggers and findings lint
-skills/code-reviewer-agent/references/               trigger table, findings format, reviewer brief
+skills/code-reviewer-agent/references/       tables, templates and the worked example
+skills/code-reviewer-agent/scripts/          the scripts the skill runs
 tests/                            plain-assert tests (python3 tests/run_all.py)
+AGENTS.md                         the same workflow for other agents
 tools/check_repo.py               lint: leaks, ids, contact details, house style
 .claude-plugin/plugin.json        plugin manifest
 .claude-plugin/marketplace.json   single-plugin marketplace

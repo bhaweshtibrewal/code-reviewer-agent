@@ -3,6 +3,7 @@
 
   python3 review_tools.py triggers change.diff        which specialist checks the diff needs
   python3 review_tools.py lint findings.txt [--root .] check FILE:LINE | severity | problem | fix lines, print verdict
+  python3 review_tools.py lint findings.txt --proof    also ask each Critical and Major for a fifth part, "proof: ..."
 
 Use "-" to read from standard input. Standard library only.
 Exit codes: triggers 0; lint 0 safe, 1 format problems, 3 Major open, 4 Critical open.
@@ -240,7 +241,7 @@ def no_hit_text(diff_text: str) -> str:
             "if a specialist joins.")
 
 
-def lint(text: str, root):
+def lint(text: str, root, proof=False):
     problems, counts = [], {s: 0 for s in SEVERITIES}
     lines = [ln.strip() for ln in text.splitlines() if ln.strip() and not ln.lstrip().startswith("#")]
     if lines == ["none"]:
@@ -255,7 +256,9 @@ def lint(text: str, root):
             problems.append(f"finding {no}: severity '{m['sev']}' is not Critical, Major or Minor")
             continue
         counts[sev] += 1
-        if len(m["fix"].split()) < 3:
+        if proof and sev != "Minor" and not re.search(r"\|\s*proof:\s*\S+\s+\S+", m["fix"], re.I):
+            problems.append(f"finding {no}: a {sev} needs a fifth part, '| proof: the request, input or failing test that shows it'")
+        if len(m["fix"].split("|")[0].split()) < 3:
             problems.append(f"finding {no}: the fix is too short to act on")
         if root is not None:
             f = pathlib.Path(root) / m["file"].strip()
@@ -284,6 +287,7 @@ def main(argv=None, out=sys.stdout) -> int:
     li = sub.add_parser("lint")
     li.add_argument("findings")
     li.add_argument("--root", help="repo root, to check that each FILE:LINE exists")
+    li.add_argument("--proof", action="store_true", help="refuse a Critical or Major without '| proof: ...'")
     args = p.parse_args(argv)
     if args.cmd == "triggers":
         diff_text = read(args.diff)
@@ -293,7 +297,7 @@ def main(argv=None, out=sys.stdout) -> int:
         for area in sorted(hits):
             print(f"{area}: " + "; ".join(sorted(hits[area])[:3]), file=out)
         return 0
-    problems, counts = lint(read(args.findings), args.root)
+    problems, counts = lint(read(args.findings), args.root, args.proof)
     for pr in problems:
         print(pr, file=out)
     v = verdict(counts)
