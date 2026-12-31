@@ -8,7 +8,7 @@
     {
       "name": "code-reviewer-agent",
       "source": "./",
-      "description": "Use when you want a branch reviewed before you merge it, one independent review of a pull request or a check of a fix round. Also for an answer to whether a change needs a security, data, money or legal review or the normal review is enough. Reads the diff without changing it and reports each finding as file and line, severity and a fix. Pulls in a specialist only when the changed paths or lines call for one, and ends with a clear verdict. Not for judging an architecture or planning platform work (use platform-engineering-lead-agent) or for deep security testing (use security-engineer-agent)."
+      "description": "Use when a finished change needs an independent look before it lands: \"review this branch before I merge\", \"my coding agent says it is done, is it\", one honest review of a pull request, checking a fix round or deciding whether a diff also needs a security, data, money or legal check. Has a script that lists what a change quietly took away: tests that are gone, skipped or now expect less, checks and limits removed, errors swallowed, rules switched off, code that acts differently in a test and packages that are new. Findings carry file, line, severity, fix and proof. The verdict is safe, needs the owner's yes or blocked. Read-only. Not for judging an architecture (use platform-engineering-lead-agent) or deep security testing (use security-engineer-agent)."
     }
   ]
 }

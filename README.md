@@ -2,12 +2,12 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/header-dark.png">
-  <img src="assets/header-light.png" alt="Code Reviewer Agent: One independent read-only review per diff and one fix round. A free, open-source AI agent by Bhawesh Tibrewal." width="100%">
+  <img src="assets/header-light.png" alt="Code Reviewer Agent: Your coding agent says it is done. See what the change quietly took away. A free, open-source AI agent by Bhawesh Tibrewal." width="100%">
 </picture>
 
 # Code Reviewer Agent: AI agent skill for Claude, ChatGPT and Gemini
 
-<h3>Get one honest review of a diff, and a specialist only when the diff needs one.</h3>
+<h3>Your coding agent says it is done. See what the change quietly took away.</h3>
 
 Works in Claude Code, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot.
 
@@ -15,7 +15,7 @@ Works in Claude Code, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot.
 
 <h3><a href="#quick-install">Install</a> &nbsp;·&nbsp; <a href="https://github.com/bhaweshtibrewal/ai-agents">The whole AI crew</a></h3>
 
-<p><picture><source media="(max-width: 600px)" srcset="assets/demo-phone.svg"><img src="assets/demo.svg" alt="A captured run of review_tools.py: one open Critical finding blocks the merge, then the fixed review gives safe to merge." width="100%"></picture></p>
+<p><picture><source media="(max-width: 600px)" srcset="assets/demo-phone.svg"><img src="assets/demo.svg" alt="A captured run of what_went_missing.py: one test is gone, one asks for less, a sign-in check is gone and a discount limit went from 20 to 80." width="100%"></picture></p>
 
 </div>
 
@@ -41,15 +41,15 @@ A finding must give file and line, a severity, the problem and the fix. The chec
 
 <br clear="all">
 
-<h3>Three verdicts, no waffle</h3>
+<h3>One open Critical stops the merge</h3>
 
-<img align="right" src="assets/row-3.svg" alt="Three verdicts, no waffle: quoted from the worked example" width="470">
+<img align="right" src="assets/row-3.svg" alt="One open Critical stops the merge: a captured run" width="470">
 
-The review ends with safe to merge, merge with the owner's yes or blocked.
+The findings file is checked line by line and ends in one of three verdicts: safe, needs the owner's yes or blocked.
 
 <br clear="all">
 
-**What it won't do:** judging an architecture or planning platform work (use the [Platform Engineering Lead Agent](https://github.com/bhaweshtibrewal/platform-engineering-lead-agent)) or deep security testing (use the [Security Engineer Agent](https://github.com/bhaweshtibrewal/security-engineer-agent)).
+**What it won't do:** judging an architecture (use the [Platform Engineering Lead Agent](https://github.com/bhaweshtibrewal/platform-engineering-lead-agent)) or deep security testing (use the [Security Engineer Agent](https://github.com/bhaweshtibrewal/security-engineer-agent)).
 
 <details>
 <summary><b>Everything it does, in full</b></summary>
@@ -97,6 +97,7 @@ wrapped. To repeat them:
 ```bash
 git clone https://github.com/bhaweshtibrewal/code-reviewer-agent
 cd code-reviewer-agent/examples
+python3 ../skills/code-reviewer-agent/scripts/what_went_missing.py agent-says-done.diff
 python3 ../skills/code-reviewer-agent/scripts/review_tools.py triggers change.diff
 python3 ../skills/code-reviewer-agent/scripts/review_tools.py lint findings.txt
 python3 ../skills/code-reviewer-agent/scripts/review_tools.py lint findings-fixed.txt
