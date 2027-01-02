@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "If you use this software, please cite it using the metadata below."
 type: software
 title: "Code Reviewer Agent"
-abstract: "Code Reviewer Agent: an open-source AI crew member for Claude Code and any agent that reads AGENTS.md. Job title: Code Reviewer. It runs one independent read-only review of a diff with severity-tagged FILE:LINE findings, adds specialist checks only when the change hits a risky area and allows at most one fix round. Apache-2.0."
+abstract: "Code Reviewer Agent: an open-source AI crew member for any AI assistant or agent, including any that reads AGENTS.md. Job title: Code Reviewer. It runs one independent read-only review of a diff with severity-tagged FILE:LINE findings, adds specialist checks only when the change hits a risky area and allows at most one fix round. Apache-2.0."
 authors:
   - given-names: "Bhawesh"
     family-names: "Tibrewal"
@@ -17,13 +17,8 @@ keywords:
   - "pull request review"
   - "severity-tagged findings"
   - "code reviewer agent skill"
-  - "Claude Code skill"
+  - "AI agent skill"
   - "AI crew member"
   - "open-source AI agent"
-  - "AI agent skill"
   - "Agent Skills format"
-  - "Claude skill"
-  - "ChatGPT skill"
-  - "Gemini skill"
-  - "Codex skill"
   - "AGENTS.md"

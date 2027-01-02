@@ -1,6 +1,6 @@
 # Code Reviewer Agent
 
-> Code Reviewer Agent: an AI agent skill for Claude, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot. Your coding agent says it is done. See what the change quietly took away. Has a script that lists what a change quietly took away: tests that are gone, skipped or now expect less, checks and limits removed, errors swallowed, rules switched off, code that acts differently in a test and packages that are new. Findings carry file, line, severity, fix and proof. Free under Apache-2.0.
+> Code Reviewer Agent: an AI agent skill for any AI assistant or agent. Your coding agent says it is done. See what the change quietly took away. Has a script that lists what a change quietly took away: tests that are gone, skipped or now expect less, checks and limits removed, errors swallowed, rules switched off, code that acts differently in a test and packages that are new. Findings carry file, line, severity, fix and proof. Free under Apache-2.0.
 
 Code Reviewer Agent is part of Bhawesh Tibrewal's AI Crew (https://github.com/bhaweshtibrewal/ai-agents).
 Made by Bhawesh Tibrewal. Source: https://github.com/bhaweshtibrewal/code-reviewer-agent. Apache-2.0. See NOTICE.
@@ -9,9 +9,9 @@ Licence: Apache-2.0. Version: 0.5.4. The skill file is the source of truth for t
 
 ## Use it with
 
-- Claude Code, the Claude apps and the Claude API: load `skills/code-reviewer-agent/SKILL.md` (Agent Skills format)
-- ChatGPT (Business, Enterprise, Healthcare and Edu) and the Gemini app: upload the skill folder as a skill
-- Codex, Antigravity, Gemini CLI, Cursor (now Grok Build), GitHub Copilot, Devin Desktop, OpenCode and goose: copy the folder into `.agents/skills/`
+- Any AI assistant or agent that loads the Agent Skills format: load `skills/code-reviewer-agent/SKILL.md`
+- A chat assistant that takes skill uploads: upload the skill folder as a skill
+- A coding agent or a local agent: copy the folder into `.agents/skills/`
 - Any other agent: follow `AGENTS.md`
 
 ## Docs
@@ -32,7 +32,7 @@ Licence: Apache-2.0. Version: 0.5.4. The skill file is the source of truth for t
 ## Install
 
 - Skills installer: `npx skills add bhaweshtibrewal/code-reviewer-agent`
-- Claude Code: `/plugin marketplace add bhaweshtibrewal/code-reviewer-agent` then `/plugin install code-reviewer-agent@code-reviewer-agent`
+- A plugin marketplace: `/plugin marketplace add bhaweshtibrewal/code-reviewer-agent` then `/plugin install code-reviewer-agent@code-reviewer-agent`
 
 ## Optional
 
