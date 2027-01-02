@@ -2,6 +2,14 @@
 
 All notable changes to Code Reviewer Agent are listed here. Versions follow semantic versioning.
 
+## v0.5.4
+
+Script fixes only. Each has a test that failed before and passes now.
+
+- Fixed: `review_tools.py triggers` on an empty diff printed "nothing was checked" and still exited 0, which reads as a pass. It now exits 2.
+- Fixed: `review_tools.py lint --proof` passed any two words after "proof:", so "looks bad" was enough. A proof now has to name something a person can run or read again: a request, an input, a test, a number or a quoted name.
+- Fixed: `triggers` showed three hits per area and dropped the rest without a word. It now says how many more it left out.
+
 ## v0.5.3
 
 - The page has a new title: "Code Reviewer: an honest second opinion before you merge". What it runs in stands in the first line under it.

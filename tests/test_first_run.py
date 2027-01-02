@@ -10,7 +10,10 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 SCRIPTS = ROOT / "skills" / "code-reviewer-agent" / "scripts"
 CASES = {
     "review_tools.py": lambda tmp: ['lint', _write(tmp, 'findings.txt', 'none\n')],
+    "review_tools.py triggers": lambda tmp: ['triggers', _write(tmp, 'c.diff', DOCS)],
+    "what_went_missing.py": lambda tmp: [_write(tmp, 'c.diff', DOCS), '--root', tmp],
 }
+DOCS = "--- a/README.md\n+++ b/README.md\n@@ -1 +1 @@\n-Hello\n+Hello there\n"
 
 
 def _write(tmp, name, text):
@@ -22,7 +25,7 @@ def _write(tmp, name, text):
 
 def test_first_run_with_no_crew_folder():
     for name, setup in CASES.items():
-        spec = importlib.util.spec_from_file_location("first_run_" + name[:-3], SCRIPTS / name)
+        spec = importlib.util.spec_from_file_location("first_run_" + name.split()[0][:-3], SCRIPTS / name.split()[0])
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
         with tempfile.TemporaryDirectory() as tmp:

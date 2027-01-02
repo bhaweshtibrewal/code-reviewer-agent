@@ -6,7 +6,7 @@
   python3 review_tools.py lint findings.txt --proof    also ask each Critical and Major for a fifth part, "proof: ..."
 
 Use "-" to read from standard input. Standard library only.
-Exit codes: triggers 0; lint 0 safe, 1 format problems or no findings and no "none", 3 Major open, 4 Critical open; 2 nothing was read.
+Exit codes: triggers 0, or 2 when the diff has no changed line; lint 0 safe, 1 format problems or no findings and no "none", 3 Major open, 4 Critical open; 2 nothing was read.
 """
 from __future__ import annotations
 
@@ -292,6 +292,17 @@ def no_hit_text(diff_text: str) -> str:
             "if a specialist joins.")
 
 
+# A number, a path, an "=", a call such as requireUser(, a quoted name (a pair, not an apostrophe) or the words test, request, input.
+PROOF_ANCHOR = re.compile(r"\d|/|=|\w\(|(?<!\w)([\"'`])[^\"'`]+\1(?!\w)|\u201c[^\u201d]+\u201d|\u2018[^\u2019]+\u2019"
+                          r"|\b(?:tests?|requests?|inputs?)\b", re.I)
+
+
+def concrete(said: str) -> bool:
+    """Proof names something a person can run or read again: a request, an input, a test, a number or a quoted name.
+    "looks bad" or "it is clearly a bug" is an opinion, not proof."""
+    return len(said.split()) >= 4 and bool(PROOF_ANCHOR.search(said))
+
+
 def lint(text: str, root, proof=False):
     problems, counts = [], {s: 0 for s in SEVERITIES}
     lines = [ln.strip() for ln in text.splitlines() if ln.strip() and not ln.lstrip().startswith("#")]
@@ -309,8 +320,13 @@ def lint(text: str, root, proof=False):
             problems.append(f"finding {no}: severity '{m['sev']}' is not Critical, Major or Minor")
             continue
         counts[sev] += 1
-        if proof and sev != "Minor" and not re.search(r"\|\s*proof:\s*\S+\s+\S+", m["fix"], re.I):
-            problems.append(f"finding {no}: a {sev} needs a fifth part, '| proof: the request, input or failing test that shows it'")
+        if proof and sev != "Minor":
+            said = re.search(r"\|\s*proof:\s*(.*)$", m["fix"], re.I)
+            if not said:
+                problems.append(f"finding {no}: a {sev} needs a fifth part, '| proof: the request, input or failing test that shows it'")
+            elif not concrete(said[1]):
+                problems.append(f"finding {no}: the proof does not show anything: name the request, input or test and what came out "
+                                "(or 'not run: ...' with what should come out)")
         if len(m["fix"].split("|")[0].split()) < 3:
             problems.append(f"finding {no}: the fix is too short to act on")
         if root is not None:
@@ -356,10 +372,11 @@ def main(argv=None, out=sys.stdout) -> int:
         if not hits:
             print(no_hit_text(diff_text), file=out)
         for area in sorted(hits):
-            print(plain(f"{area}: " + "; ".join(sorted(hits[area])[:3])), file=out)
+            rest = len(hits[area]) - 3
+            print(plain(f"{area}: " + "; ".join(sorted(hits[area])[:3]) + (f" and {rest} more" if rest > 0 else "")), file=out)
         if long_lines(diff_text):
             print(long_lines(diff_text), file=out)
-        return 0
+        return 0 if parse_diff(diff_text) else 2
     problems, counts = lint(text, args.root, args.proof)
     for pr in problems:
         print(plain(pr), file=out)

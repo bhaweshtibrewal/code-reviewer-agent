@@ -220,7 +220,31 @@ def test_no_hit_says_what_was_looked_for_and_never_is_enough():
 
 
 def test_empty_diff_says_nothing_was_checked():
-    assert "nothing was checked" in triggers_output("")
+    # Regression (v0.6.0): an empty diff printed "nothing was checked" and still exited 0, which reads as a pass.
+    d = pathlib.Path(tempfile.mkdtemp())
+    (d / "c.diff").write_text("", encoding="utf-8")
+    out = io.StringIO()
+    assert rt.main(["triggers", str(d / "c.diff")], out=out) == 2
+    assert "nothing was checked" in out.getvalue()
+
+
+def test_a_vague_proof_is_not_proof():
+    # Regression (v0.6.0): any two words after "proof:" passed lint --proof.
+    base = "src/a.ts:1 | Critical | any customer reads any order | add the owner to the query | proof: "
+    for vague in ("looks bad", "it is obviously wrong", "trust me, this is clearly a bug", "see the code above",
+                  "looks bad, doesn't it", "it's obviously broken here", "this is wrong (obviously)"):
+        assert any("proof" in p for p in rt.lint(base + vague, None, True)[0]), vague
+    for real in ("GET /orders/2 as customer 1 gives 200",
+                 "an order of 100 with discount 80 now costs 20",
+                 'the removed test "another customer cannot read the order" fails when it is put back',
+                 'the skipped test "a failed card is an error" fails when it runs',
+                 "not run: POST /export?account_id=7 as a member of account 3 should give 403"):
+        assert rt.lint(base + real, None, True)[0] == [], real
+
+
+def test_triggers_says_how_many_more_hits_it_left_out():
+    diff = "".join(f"--- a/x{i}.js\n+++ b/x{i}.js\n@@ -0,0 +1 @@\n+const password = read(key);\n" for i in range(5))
+    assert "and 2 more" in triggers_output(diff)
 
 
 def test_reference_table_equals_the_code():
